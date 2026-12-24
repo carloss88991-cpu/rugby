@@ -637,7 +637,7 @@ function build(d,op,x={}){
 /* ===== PANTALLA ===== */
 let CAL=LS.get('cal3',null);const cfg=()=>CAL&&CAL.ok?CAL.c:CFG0;
 let X=null,op=OPS[LS.get('op','15m')]?LS.get('op','15m'):'15m',view=120,timer=null,ws=null,tape=[],busy=false,lay=LS.get('lay',{z:1,l:1,f:0,v:1});
-const NET='No puedo conectar con los exchanges. Si estás viendo esto dentro de la vista previa de Claude, descarga el archivo y ábrelo con Chrome. Si ya estás en Chrome, prueba el otro exchange en Ajustes.';
+const NET='No puedo conectar con Binance ni con Bybit. Revisa tu internet o desactiva la VPN si usas una. Lo reintento solo cada 20 segundos.';
 const say=(t,e)=>{$('msg').textContent=t;$('msg').className=e?'err':'';$('msg').hidden=!t};
 const n1=(x,d=1)=>(+x).toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d});
 const NAV=[['an','Inicio'],['pr','Prueba'],['sc','Mercados'],['ma','Más']],SUB=['bt','di','aj'];
@@ -672,7 +672,7 @@ async function run(quiet){
     const old=X&&X.s===g.d.s?$('verd').dataset.k:'';XS=g.xs;ST0=g.st;const b=decide(XS);if(!quiet||!XS[op])op=b.k;X=XS[op];tfb();show();live(g.d);prices();
     if(quiet&&$('verd').dataset.k==='go'&&old!=='go')beep();
     say(demo?'Estás viendo un mercado inventado. No operes con esto.':'');
-  }catch(e){say(e.message==='NET'?NET:e.message,1)}
+  }catch(e){say(e.message==='NET'?NET:e.message,1);const b=document.createElement('button');b.textContent='Reintentar';b.style.cssText='display:block;margin-top:10px';b.onclick=()=>run();$('msg').append(b);if(e.message==='NET'&&!X)setTimeout(()=>{if(!X&&!document.hidden)run()},2e4)}
   busy=false;$('go').disabled=false;
 }
 function pickTf(k){if(!XS[k])return;op=k;X=XS[k];tfb();show0();rows()}
@@ -953,7 +953,7 @@ const cp=async(b,t)=>{const a=b.textContent;let ok=true;try{await navigator.clip
 $('pcopy').onclick=e=>{const c=PT.T.filter(x=>x.ct);cp(e.target,`RESULTADOS DE LA PRUEBA desde ${hm(PT.t0)} · cuenta ${nv('pacc',2000)} €\nEstrategia: ${strat()?STR[strat()].n:'protocolo, salida '+XN[cfg().xm]}. Calibración: ${CAL?JSON.stringify({ok:CAL.ok,c:CAL.c,examen:CAL.b}):'no hecha'}\nNeto cerrado: ${eur(sum(c.map(x=>money(x,x.ret))))} en ${c.length} operaciones\n\n`+PT.T.map(x=>`${hm(x.et)} ${x.dir>0?'LARGO':'CORTO'} ${x.s} ${x.tf} | entrada ${fmt(x.e)} SL ${fmt(x.sl0)} TP1 ${fmt(x.t1)} TP2 ${fmt(x.t2)} | ${x.ct?`${x.end} ${eur(money(x,x.ret))} (${n1(x.ret/x.rp,2)}R)`:'abierta'} | ${mn(x)} € a ${lvx(x)}x | puntuación ${x.sc} | RSI ${x.rsi>0?'a favor':x.rsi<0?'en contra':'neutral'} | ${x.lv?'en directo':'recuperada'}`).join('\n')+'\n\nAnaliza qué funciona, qué falla y qué regla cambiarías. Avisa si la muestra es pequeña.')};
 $('pbak').onclick=e=>cp(e.target,JSON.stringify(PT));
 $('pres2').onclick=()=>{try{const x=JSON.parse($('pin').value);if(!Array.isArray(x.T)||!x.ptr)throw 0;PT={skip:[],...x};saveP();$('pin').value='';paper();tick()}catch{$('pst').textContent='Esa copia no es válida.';$('pin').focus()}};
-setInterval(()=>{if(!document.hidden)tick()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();prices();if(timer&&X&&!demo&&Date.now()-X.now>6e4)run(true)}});paper();setTimeout(tick,4000);calShow();labShow();
+setInterval(()=>{if(!document.hidden)tick()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();prices();if(timer&&X&&!demo&&Date.now()-X.now>6e4)run(true)}});paper();setTimeout(tick,4000);calShow();labShow();chips();
 
 const opt=a=>$('syms').innerHTML=a.map(s=>`<option value="${esc(s)}">`).join('');
 opt(['BTCUSDT','ETHUSDT','XRPUSDT','SOLUSDT','BNBUSDT','DOGEUSDT','ADAUSDT','LINKUSDT','AVAXUSDT','SUIUSDT']);
