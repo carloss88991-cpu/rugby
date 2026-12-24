@@ -47,7 +47,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:ta
   <div id="verd" aria-live="polite"></div>
   <div class="card" id="key" hidden></div>
   <div class="card" id="why" style="margin-top:14px"><h3>Cómo lo he decidido</h3><p id="dir"></p><div id="rows"></div><p id="fin" style="font-weight:600"></p></div>
-  <button class="card mk" id="avc" data-v="av" style="margin-top:14px" hidden><b>Instala la app y activa los avisos</b><small>Te avisa al móvil de cada señal, aunque la tengas cerrada</small></button>
+  <div hidden><button class="card mk" id="avc" data-v="av" style="margin-top:14px" hidden><b>Instala la app y activa los avisos</b><small>Te avisa al móvil de cada señal, aunque la tengas cerrada</small></button></div>
   <div id="gate"></div>
   <h2>Gráfico</h2>
   <div class="row" id="tfs" role="group" aria-label="Temporalidad del gráfico" style="margin-bottom:8px"></div>
@@ -74,17 +74,17 @@ table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:ta
  <details><summary>Copia de seguridad</summary><div class="row"><button id="pbak">Copiar copia</button><button id="preset">Reiniciar prueba</button></div><label style="margin-top:10px">Pega aquí una copia para restaurarla<input id="pin" autocomplete="off"></label><button id="pres2" style="margin:8px 0">Restaurar</button></details></section>
 <section id="v-sc" hidden><h2 style="margin-top:6px">Mercados</h2><p id="scmsg" class="dim">Qué hacer ahora en cada una de tus monedas.</p><div id="scout"></div><button id="scan" style="width:100%">Actualizar</button></section>
 <section id="v-ma" hidden><h2 style="margin-top:6px">Más</h2>
- <button class="card mk" data-v="av"><b>App y avisos</b><small>Instalar en el móvil y recibir señales las 24 horas</small></button>
+ <button class="card mk" data-v="av"><b>Instalar la app</b><small>Ponla en tu pantalla de inicio</small></button>
  <button class="card mk" data-v="bt"><b>Probar estrategias</b><small>Comprueba con años de datos qué estrategia gana</small></button>
  <button class="card mk" id="mdi" data-v="di" hidden><b>Diario</b><small>Apunta tus operaciones y vigila tus límites de pérdida</small></button>
  <button class="card mk" data-v="aj"><b>Ajustes</b><small>Monedas y fuente de datos</small></button></section>
-<section id="v-av" hidden><button data-v="ma" style="margin-bottom:8px">Volver</button><h2 style="margin-top:6px">App y avisos</h2>
+<section id="v-av" hidden><button data-v="ma" style="margin-bottom:8px">Volver</button><h2 style="margin-top:6px">Instalar la app</h2>
  <div class="card"><h3>Instalar la app</h3><p id="ins" class="dim"></p><button class="go" id="inb" hidden style="width:100%">Instalar</button></div>
- <div class="card" style="margin-top:12px"><h3>Avisos 24 horas</h3><p id="avs" role="status"></p><p class="dim" id="avd"></p><ul id="avh" hidden><li class="z">Quita la VPN, el bloqueador de anuncios y el DNS privado (Ajustes > Conexión > DNS privado > Desactivado).</li><li class="z">Cambia de wifi a datos móviles y vuelve a pulsar.</li><li class="z">Actualiza Chrome y los Servicios de Google Play en Play Store.</li><li class="z">Reinicia el móvil y prueba otra vez.</li></ul><div class="row"><button class="go" id="avon">Activar avisos</button><button id="avt" hidden>Enviar aviso de prueba</button><button id="avoff" hidden>Desactivar</button></div></div>
+ <div hidden><div class="card" style="margin-top:12px"><h3>Avisos 24 horas</h3><p id="avs" role="status"></p><p class="dim" id="avd"></p><ul id="avh" hidden><li class="z">Quita la VPN, el bloqueador de anuncios y el DNS privado (Ajustes > Conexión > DNS privado > Desactivado).</li><li class="z">Cambia de wifi a datos móviles y vuelve a pulsar.</li><li class="z">Actualiza Chrome y los Servicios de Google Play en Play Store.</li><li class="z">Reinicia el móvil y prueba otra vez.</li></ul><div class="row"><button class="go" id="avon">Activar avisos</button><button id="avt" hidden>Enviar aviso de prueba</button><button id="avoff" hidden>Desactivar</button></div></div>
  <div class="card" style="margin-top:12px"><h3>Plan B: avisos con la app ntfy</h3><p class="dim">Si Chrome no te deja activar los avisos, usa este canal. ntfy es una app gratuita de otra empresa: por ella solo pasan las señales, nada de tus cuentas.</p><p id="nts" role="status"></p><button class="go" id="nton">Crear mi canal</button>
   <div id="ntb" hidden><ul><li class="z">Instala <b>ntfy</b> desde Play Store.</li><li class="z">En ntfy pulsa <b>+</b>, pega el nombre del canal y activa <b>Entrega instantánea</b>.</li><li class="z">Vuelve aquí y envía la prueba.</li></ul><p style="overflow-wrap:anywhere"><b id="ntt"></b></p><p class="dim">No compartas ese nombre: quien lo tenga puede leer tus señales.</p><div class="row"><button class="go" id="ntc">Copiar canal</button><button id="ntp">Enviar prueba</button><button id="ntx">Borrar canal</button></div></div></div>
  <h2>Último vigilado</h2><div id="avl"></div>
- <p class="dim">Un servidor revisa tus monedas cada 15 minutos con la estrategia elegida y avisa de cada entrada y cada cierre. Son señales de prueba, no órdenes. En móviles Xiaomi, quita el ahorro de batería a Chrome para que no lleguen tarde.</p></section>
+ <p class="dim">Un servidor revisa tus monedas cada 15 minutos con la estrategia elegida y avisa de cada entrada y cada cierre. Son señales de prueba, no órdenes. En móviles Xiaomi, quita el ahorro de batería a Chrome para que no lleguen tarde.</p></div></section>
 <section id="v-bt" hidden><button data-v="ma" style="margin-bottom:8px">Volver</button><h2>Tus 9 en tus monedas</h2><p class="dim">Prueba tus 9 estrategias con todo el historial de cada una de tus monedas. Tarda unos minutos; deja la pantalla encendida.</p><button class="go" id="m9">Probar mis 9</button><div id="m9out"></div><h2>40 estrategias para Bitcoin</h2><p class="dim">Tendencia, rebote, velas, smart money, Fibonacci, volumen y una al azar como control, con todo el historial disponible de BTC. Tarda un par de minutos.</p><button class="go" id="b40">Probar las 40</button><div id="b40out"></div><h2>Bitcoin, oro y S&amp;P 500</h2><p class="dim">Las mismas reglas en vela diaria para los tres. Bitcoin y oro salen sin hacer nada. Para el S&amp;P 500 y el Nasdaq hace falta una clave gratuita de twelvedata.com; se guarda solo en este móvil.</p><label>Clave de Twelve Data (opcional)<input id="tdk" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="go" id="cmp" style="margin-top:10px">Comparar mercados</button><div id="cmpout"></div><div hidden><h2>Comparar en 18 monedas</h2><p class="dim">Prueba 11 estrategias, incluidas dos de Fibonacci, con años de datos reales de tus monedas y de otras 12. Las reglas son fijas. Para pasar, tienen que ganar en los dos grupos y en las dos mitades del historial.</p><button class="go" id="lab">Comparar estrategias</button><div id="labout"></div><details style="margin-top:20px"><summary>Reglas del protocolo: histórico y calibración</summary><h2>Comprobar el par de Inicio</h2>
  <p class="dim">Repasa hasta 3.000 velas del par elegido y simula cada entrada APROBADA, solo con datos ya cerrados en ese momento. Descuenta un 0,12 % de comisión por operación completa. En altcoins aplica también el filtro de BTC. No incluye derivados, noticias ni deslizamiento, y confirma el gatillo en la propia temporalidad.</p>
  <button class="go" id="bt">Comprobar este par</button><div id="btout"></div><h2>Calibrar el protocolo</h2><p class="dim">Prueba hasta 144 combinaciones de filtros y salidas en todos los pares de Prueba, en 15m, 1h y 4h. Elige con el primer 60 % del historial y la examina con el 40 % final, que no ha visto. Tarda varios minutos.</p><button class="go" id="cal">Calibrar con datos reales</button><div id="calout"></div></details></div></section>
@@ -387,7 +387,7 @@ function rsiRead(T,D){
 let SLIP=.0002;
 function openSim(s,tf,p,t,open,x={}){
   const e=open*(1+p.dir*SLIP);if(p.dir*(e-p.sl)<=0||p.dir*(p.tp1.p-e)<=0)return null;
-  return {id:s+tf+t,s,tf,dir:p.dir,et:t,e,sl0:p.sl,sl:p.sl,t1:p.tp1.p,t2:p.tp2.p,rp:Math.abs(e-p.sl)/e,a:p.a,half:0,cur:t,ret:0,ct:null,...x};
+  return {id:s+tf+t,s,tf,dir:p.dir,et:t,e,sl0:p.sl,sl:p.sl,t1:p.tp1.p,t2:p.tp2.p,rp:Math.abs(e-p.sl)/e,a:p.a,pc:open,half:0,cur:t,ret:0,ct:null,...x};
 }
 /* xm: be = mitad en TP1 y stop a breakeven | full = todo a TP2 | trail = sin objetivo, stop dinámico a 2,5 ATR tras avanzar 1R */
 function stepSim(o,c,ms){
@@ -399,7 +399,7 @@ function stepSim(o,c,ms){
     if(xm!=='trail'&&xm!=='ch'&&(xm==='full'||o.half)&&(d>0?x.h>=o.t2:x.l<=o.t2)){out(o.t2,left===1&&!o.half?1:.5);o.ct=x.t+ms;o.end='TP2';break}
     if(xm!=='ch'&&x.t+ms-o.et>=96*TFMS[o.tf]&&!x.live){out(x.c,o.half?.5:1,1);o.ct=x.t+ms;o.end='Cierre por tiempo';break}
     if(!x.live){o.cur=x.t+ms;
-      if(xm==='ch'){o.ex=d>0?Math.max(o.ex||o.e,x.h):Math.min(o.ex||o.e,x.l);if((x.t+ms)%TFMS[o.tf]===0){const z=o.ex-d*3*o.a;if(d*(z-o.sl)>0){o.sl=z;o.tr=1}}}
+      if(xm==='ch'){o.ex=d>0?Math.max(o.ex||o.e,x.h):Math.min(o.ex||o.e,x.l);o.bh=Math.max(o.bh||x.h,x.h);o.bl=Math.min(o.bl||x.l,x.l);if((x.t+ms)%TFMS[o.tf]===0){/* volatilidad al día: ATR de 14 con cada vela cerrada; el stop nunca retrocede */const p=o.pc||o.e;o.a=(o.a*13+Math.max(o.bh-o.bl,Math.abs(o.bh-p),Math.abs(o.bl-p)))/14;o.pc=x.c;o.bh=o.bl=0;const z=o.ex-d*3*o.a;if(d*(z-o.sl)>0){o.sl=z;o.tr=1}}}
       if(xm==='trail'){o.ex=d>0?Math.max(o.ex||o.e,x.h):Math.min(o.ex||o.e,x.l);if(d*(o.ex/o.e-1)>=o.rp){const z=o.ex-d*2.5*o.a;if(d*(z-o.sl)>0){o.sl=z;o.tr=1}}}}
     o.px=x.c;
   }
@@ -583,7 +583,7 @@ function stratAt(id,c,P,i){
 function stratRun(id,s,c){
   const P=stratPrep(c),S=STR[id],ms=TFMS[S.tf],out=[];
   for(let i=210;i<c.length-1;i++){const p=stratAt(id,c,P,i);if(!p)continue;const o=openSim(s,S.tf,p,c[i].t+ms,c[i+1].o,{xm:S.xm});if(!o)continue;
-    let j=i+1;for(;j<c.length&&!o.ct;j+=50)stepSim(o,c.slice(j,j+50),ms);if(!o.ct)break;
+    let j=i+1;for(;j<c.length&&!o.ct;j+=50)stepSim(o,c.slice(j,j+50),ms);if(!o.ct){o.ret=floatRet(o,last(c).c);o.ct=last(c).t+ms}
     if(o.dir>0)o.ret-=.0001*(o.ct-o.et)/288e5;out.push({s,t:o.et,ct:o.ct,dir:o.dir,r:o.ret/o.rp,ret:o.ret});while(i<c.length-2&&c[i+1].t+ms<=o.ct)i++}
   return out;
 }
@@ -681,7 +681,7 @@ function bRun0(S,c,P,mu,fund){
   const ms=TFMS[S.tf],sig=[],A=P.A,out=[],xm=S.x==='ch'?'ch':'full';let free=0;
   S.f(c,P,(i,D,sl,tp)=>sig.push([i,D,sl,tp]),c.length);
   for(const [i,D,s0,t0] of sig){if(i>=c.length-1||c[i].t+ms<free)continue;const a=A[i],px=c[i].c;let sl=s0==null?px-D*(xm==='ch'?3:2)*a:s0;if(D*(px-sl)<.8*a)sl=px-D*.8*a;const tp=t0!=null?t0:px+D*(S.x==='ch'?9:S.x||2)*Math.abs(px-sl);
-    const o=openSim('',S.tf,{dir:D,sl,a,tp1:{p:tp},tp2:{p:tp}},c[i].t+ms,c[i+1].o,{xm});if(!o)continue;for(let j=i+1;j<c.length&&!o.ct;j+=40)stepSim(o,c.slice(j,j+40),ms);if(!o.ct)break;
+    const o=openSim('',S.tf,{dir:D,sl,a,tp1:{p:tp},tp2:{p:tp}},c[i].t+ms,c[i+1].o,{xm});if(!o)continue;for(let j=i+1;j<c.length&&!o.ct;j+=40)stepSim(o,c.slice(j,j+40),ms);if(!o.ct){o.ret=floatRet(o,last(c).c);o.ct=last(c).t+ms}
     if(D>0)o.ret-=fund*(o.ct-o.et)/288e5;out.push({t:o.et,ct:o.ct,dir:D,r:o.ret/o.rp,e:(o.ret-D*mu*(o.ct-o.et))/o.rp});free=o.ct+1}
   return out;
 }
@@ -799,6 +799,7 @@ for(const i of ['sym','acc','risk','minrr','dl','wl','riskon','nt','src']){const
 
 let demo=false;
 let XS={},ST0=null;
+if(!LS.get('stop2',0)){for(const k of ['m9','b40','cmp','paper']){const v=LS.get(k,null);if(v){LS.set(k+'_v1',v);LS.set(k,k==='paper'?{m6:1,on:v.on!==false,t0:Date.now(),T:[],skip:[],ptr:{},at:0}:null)}}LS.set('stop2',1)}
 const TFN={'4h':'4h, para días','1h':'1h, para 1-2 días','15m':'15m, para horas'};
 /* De las tres temporalidades sale una sola decisión: el mejor veredicto y, a igualdad, la temporalidad mayor */
 function decide(xs){const rk={APROBADA:4,ESPERAR:3,RECHAZADA:2,'SIN SETUP':1};let b=null;for(const k of ['4h','1h','15m']){const x=xs[k];if(!x)continue;const d=mainDir(x.tf),q=d?x.plans[d]:x.best;if(!b||rk[q.verdict]>rk[b.q.verdict])b={k,q,x,d}}return b}
@@ -1053,7 +1054,7 @@ $('m9').onclick=async()=>{const o=$('m9out'),b=$('m9'),C=mk(),R=Object.fromEntri
   const Q={};for(const k in R){const z=stratScore(R[k]);Q[k]={n:z.n,m:z.m,win:z.win,t:z.t||0,h:z.h,dd:z.dd||0,ok:z.ok}}M9={Q,Y,bad,at:Date.now()};LS.set('m9',M9);m9Show();if(PT)paper()};
 function m9Show(){const o=$('m9out');if(!M9){o.innerHTML='';return}const C=Object.keys(M9.Y),c=q=>q.n?`<b class="${cls(q.m)}">${q.m>0?'+':''}${n1(q.m*100,0)}</b>`:'–',K=[...MIX].sort((a,b)=>M9.Q[b].m-M9.Q[a].m),w=K.filter(k=>M9.Q[k].m>0).length,v=K.filter(k=>M9.Q[k].ok===2&&M9.Q[k].t>=3).length;
   o.innerHTML=`<h3 style="margin-top:16px;font-size:20px">${w} de 9 ganaron algo en conjunto${v?`, ${v} con un margen difícil de explicar por suerte`:', ninguna con margen suficiente para descartar la suerte'}</h3><div class="scroll"><table><tr><th>Estrategia</th><th>Todas</th>${C.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${[...K,'az'].map(k=>`<tr><td>${k==='az'?'Entrar al azar':STR[k].n}</td><td>${c(M9.Q[k])}</td>${C.map(x=>`<td>${c(M9.Y[x].Q[k])}</td>`).join('')}</tr>`).join('')}</table></div><p class="dim">Media en céntimos por euro arriesgado, ya con comisiones. Desliza la tabla para ver todas las monedas.${M9.bad.length?' Sin datos: '+esc(M9.bad.join(', '))+'.':''}</p><button class="go" id="m9cp" style="width:100%">Copiar resultado para Claude</button>`}
-$('m9out').onclick=e=>{if(e.target.id!=='m9cp')return;const f=t=>new Date(t).toLocaleDateString('es-ES'),C=Object.keys(M9.Y);cp(e.target,`MIS 9 ESTRATEGIAS EN ${C.length} MONEDAS\n${C.map(x=>`${x}: ${f(M9.Y[x].from)} a ${f(M9.Y[x].to)}`).join('\n')}\n\n`+[...MIX,'az'].map(k=>{const q=M9.Q[k];return `${k==='az'?'Al azar':STR[k].n} | ${q.n} ops | aciertos ${n1(q.win*100,0)} % | ${n1(q.m,3)}R | t ${n1(q.t,2)} | mitades ${q.h.map(v=>n1(v,2)).join('/')} | racha ${n1(-q.dd,0)}R | ${C.map(x=>`${x} ${n1(M9.Y[x].Q[k].m,2)} (${M9.Y[x].Q[k].n})`).join(', ')}`}).join('\n')+(M9.bad.length?'\nSin datos: '+M9.bad.join(', '):''))};
+$('m9out').onclick=e=>{if(e.target.id!=='m9cp')return;const f=t=>new Date(t).toLocaleDateString('es-ES'),C=Object.keys(M9.Y);cp(e.target,`MIS 9 ESTRATEGIAS EN ${C.length} MONEDAS (stop nuevo)\n${C.map(x=>`${x}: ${f(M9.Y[x].from)} a ${f(M9.Y[x].to)}`).join('\n')}\n\n`+[...MIX,'az'].map(k=>{const q=M9.Q[k];return `${k==='az'?'Al azar':STR[k].n} | ${q.n} ops | aciertos ${n1(q.win*100,0)} % | ${n1(q.m,3)}R | t ${n1(q.t,2)} | mitades ${q.h.map(v=>n1(v,2)).join('/')} | racha ${n1(-q.dd,0)}R | ${C.map(x=>`${x} ${n1(M9.Y[x].Q[k].m,2)} (${M9.Y[x].Q[k].n})`).join(', ')}`}).join('\n')+(M9.bad.length?'\nSin datos: '+M9.bad.join(', '):''))};
 function bShow(){const o=$('b40out');if(!BQ){o.innerHTML=mixCard();return}const I=B40.map((s,i)=>i).sort((a,b)=>BQ.Q[b].ok-BQ.Q[a].ok||(BQ.Q[b].n>=40)-(BQ.Q[a].n>=40)||BQ.Q[b].t-BQ.Q[a].t),g=BQ.Q.filter(q=>q.ok===2).length,y=BQ.Q.filter(q=>q.ok===1).length,w=BQ.Q.filter(q=>q.n>=40&&q.m>0).length,c=BQ.Q[39],d=t=>new Date(t).toLocaleDateString('es-ES',{month:'short',year:'numeric'});
   o.innerHTML=`<h3 style="margin-top:16px;font-size:20px">${g?`${g} ${g===1?'estrategia supera':'estrategias superan'} el examen`:y?`Ninguna demostrada, ${y} con indicios`:'Ninguna supera el examen'}</h3><p>${w} de 40 ganaron algo entre ${d(BQ.from)} y ${d(BQ.to)}. Entrar al azar dio ${n1(c.m*100,0)} céntimos por euro arriesgado.</p><button class="go" id="b40cp" style="width:100%">Copiar las 40 para Claude</button>
   ${mixCard()}
