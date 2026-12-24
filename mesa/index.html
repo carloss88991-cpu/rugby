@@ -17,7 +17,7 @@ label{display:block;font-size:14px;color:var(--dim)}label>*{margin-top:4px;color
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
 .card{background:var(--pn);border-radius:14px;padding:14px}
-.scroll{overflow-x:auto}[hidden]{display:none!important}
+.scroll{overflow-x:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}[hidden]{display:none!important}
 nav{position:fixed;inset:auto 0 0 0;display:flex;background:var(--pn);border-top:1px solid var(--ln);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;border-radius:0;background:none;min-height:56px;font-size:15px;padding:2px}nav button[aria-pressed=true]{background:none;color:var(--ac);box-shadow:inset 0 3px var(--ac)}
 #verd{border-radius:16px;padding:16px;margin:14px 0;background:var(--pn)}
@@ -46,6 +46,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:ta
  <div id="out" hidden>
   <div id="verd" aria-live="polite"></div>
   <div class="card" id="key" hidden></div>
+  <div class="card" id="why" style="margin-top:14px"><h3>Cómo lo he decidido</h3><p id="dir"></p><div id="rows"></div><p id="fin" style="font-weight:600"></p></div>
   <button class="card mk" id="avc" data-v="av" style="margin-top:14px" hidden><b>Instala la app y activa los avisos</b><small>Te avisa al móvil de cada señal, aunque la tengas cerrada</small></button>
   <div id="gate"></div>
   <h2>Gráfico</h2>
@@ -54,10 +55,9 @@ table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:ta
   <canvas id="chart" role="img" aria-label="Gráfico de velas con zonas, niveles y mapa de liquidaciones estimado"></canvas>
   <canvas id="rsi" role="img" aria-label="RSI de 14 periodos con bandas 30, 50 y 70" style="display:block;width:100%;height:84px;margin-top:4px;border-radius:12px;background:#120e15"></canvas>
   <div id="tip" class="dim"></div>
-  <details style="margin-top:18px"><summary>Análisis completo por temporalidad</summary>
-   <p class="dim">Cada temporalidad busca entradas de distinto tamaño: 15m para horas, 1h para uno o dos días y 4h para varios días. Por eso sus precios cambian. La dirección es siempre la misma: la que comparten el diario y el 4h. Arriba ves la mejor de las tres.</p>
+  <details style="margin-top:18px"><summary>Análisis completo</summary>
    <p id="prn" hidden>Esto es el análisis de tu protocolo, solo como apoyo. La decisión de arriba sale de la estrategia elegida y puede no coincidir.</p>
-   <div id="rows"></div><div class="two" id="plans" style="margin-top:14px"></div>
+<div class="two" id="plans" style="margin-top:14px"></div>
    <h2>El protocolo, paso a paso</h2><div id="steps"></div>
    <div class="row" style="margin:16px 0"><button id="copy">Copiar informe</button><button id="auto" aria-pressed="false">Actualizar cada minuto</button></div></details>
   <details><summary>Buscar otra moneda</summary><div class="row" style="margin-bottom:12px"><label class="g">Perpetuo<input id="sym" list="syms" value="BTC" autocapitalize="characters" autocomplete="off" spellcheck="false"></label><datalist id="syms"></datalist><button class="go" id="go">Analizar</button></div></details>
@@ -327,7 +327,8 @@ function buildPlan(X,dir){
     const R=Math.abs(entry-sl);if(R>6*A||D*(entry-sl)<=0)continue;
     /* coste real: comisión de entrada y salida, más un cobro de funding si va en contra */
     const cost=2*FEE*entry+Math.max(0,(X.fund||0)*D)*entry,need=(X.minRR*(R+cost)+cost)/R+.06*A/R;
-    const ob=X.lv.filter(l=>D*(l.p-entry)>.3*R).map(l=>({...l,r:D*(l.p-entry)/R})).sort((a,b)=>a.r-b.r);
+    /* un mínimo pendiente entre la entrada y el precio ya estará barrido al llegar a la entrada: no es objetivo de un largo (y al revés) */
+    const ob=X.lv.filter(l=>D*(l.p-entry)>.3*R&&!(D>0?/^(Mínimo|Doble suelo)/:/^(Máximo|Doble techo)/).test(l.n)).map(l=>({...l,r:D*(l.p-entry)/R})).sort((a,b)=>a.r-b.r);
     for(const q of [op,mid])for(const f of q.ob)if(f.dir===-D){const p=D>0?f.lo:f.hi,r=D*(p-entry)/R;if(r>.3)ob.push({p,n:`Order Block contrario ${q.tf}`,m:q===mid?2:1,r})}
     const L=mid.leg&&mid.leg.dir===D?mid.leg:op.leg&&op.leg.dir===D?op.leg:null,ext=[];
     if(L)for(const [r,nm] of [[-.27,'Extensión Fib −0,27'],[-.618,'Extensión Fib −0,618'],[-1,'Proyección Fib 2,0']]){const p=L.at(r),k=D*(p-entry)/R;if(k>1)ext.push({p,n:nm,r:k,m:0})}
@@ -474,7 +475,7 @@ function evalDir(X,D){
   let verdict,reason;const against=X.bias*D<-.45,rev=sw&&e&&e.dir===D,cfg=X.cfg||CFG0,weak=ok.find(b=>['C','D','Z'].includes(b.g)&&b.s<34);
   const md=mainDir(X.tf);
   if(md!==D)[verdict,reason]=['RECHAZADA',md?`Diario y 4h van ${md>0?'al alza':'a la baja'}: un ${nm} iría contra la tendencia principal.`:'Diario y 4h no apuntan al mismo lado. Sin dirección clara no se entra.'];
-  else if(p.rr<X.minRR-.001)[verdict,reason]=['RECHAZADA',`Tras comisiones y funding quedan ${num(p.rr)}R hasta ${p.tp2.n} y exiges ${num(X.minRR)}R.`];
+  else if(p.rr<X.minRR-.001)[verdict,reason]=['RECHAZADA',p.rr<=.05?`El objetivo está tan cerca que no cubre las comisiones (${p.tp2.n}).`:`Ganarías ${num(p.rr)} € por cada 1 € que arriesgas, y pides al menos ${num(X.minRR)} €.`];
   else if(p.cr>.35)[verdict,reason]=['RECHAZADA',`Stop demasiado ajustado: las comisiones se comen el ${Math.round(p.cr*100)} % del riesgo. Prueba una temporalidad mayor.`];
   else if(block)[verdict,reason]=['RECHAZADA',`Evento de alto impacto: ${N.block}. Riesgo binario.`];
   else if(btcBad)[verdict,reason]=['RECHAZADA',`BTC va en contra en ${X.btc.rows.map(x=>x.tf).join(' y ')}. No se abre un ${nm} en altcoins contra BTC.`];
@@ -659,7 +660,7 @@ for(const i of ['sym','acc','risk','minrr','dl','wl','riskon','nt','src']){const
 
 let demo=false;
 let XS={},ST0=null;
-const TFN={'4h':'4h · días','1h':'1h · horas','15m':'15m · rápida'};
+const TFN={'4h':'4h, para días','1h':'1h, para 1-2 días','15m':'15m, para horas'};
 /* De las tres temporalidades sale una sola decisión: el mejor veredicto y, a igualdad, la temporalidad mayor */
 function decide(xs){const rk={APROBADA:4,ESPERAR:3,RECHAZADA:2,'SIN SETUP':1};let b=null;for(const k of ['4h','1h','15m']){const x=xs[k];if(!x)continue;const d=mainDir(x.tf),q=d?x.plans[d]:x.best;if(!b||rk[q.verdict]>rk[b.q.verdict])b={k,q,x,d}}return b}
 async function gather(raw,light){
@@ -718,8 +719,11 @@ function gateHtml(){
   const g=ready(),all=g.ok1&&g.ok2&&g.ok3,li=(o,t)=>`<li class="${o?'y':'z'}">${t}</li>`,nx=!g.lab?['bt','Comparar estrategias']:!g.on?['pr','Empezar la prueba']:['pr','Ver la prueba'];
   return `<div class="card" style="margin-top:14px"><h3>¿Dinero real? ${all?'Mínimos cumplidos':'Todavía no'}</h3><ul>${li(g.ok1,g.ok1?'La estrategia gana en el histórico':g.lab?'Ninguna estrategia en uso ha demostrado ventaja en el histórico':'Falta comprobar qué estrategia gana en el histórico')}${li(g.ok2,`${Math.min(g.n,30)} de 30 operaciones ficticias cerradas`)}${li(g.ok3,g.n?`Media de la prueba: ${n1(g.m,2)}R`:'La prueba debe acabar en positivo')}</ul>${all?'<p>Aun así puede fallar. Si das el paso, que sea con una cantidad que puedas perder entera y con poco apalancamiento.</p>':`<button class="go" data-v="${nx[0]}" style="width:100%">Siguiente paso: ${nx[1]}</button>`}</div>`;
 }
+const VT={APROBADA:'Entrar',ESPERAR:'Esperar',RECHAZADA:'No entrar','SIN SETUP':'No entrar'};
 function rows(){
-  const b=decide(XS);$('rows').innerHTML=['4h','1h','15m'].filter(k=>XS[k]).map(k=>{const x=XS[k],d=mainDir(x.tf),q=d?x.plans[d]:x.best;return `<button data-t="${k}" class="tfr" aria-pressed="${k===op}"><b>${TFN[k]}</b><span class="tag ${d?q.verdict:'RECHAZADA'}">${d?q.verdict:'SIN DIRECCIÓN'}</span><small>${d&&q.plan?`${d>0?'Largo':'Corto'} en ${fmt(q.plan.entry)} · stop ${fmt(q.plan.sl)}`:esc(q.reason)}</small></button>`}).join('');
+  $('why').hidden=!!ST0;const b=decide(XS),t=b.x.tf,a=k=>t[k]?t[k].st.trend>0?'<b class="up">sube</b>':t[k].st.trend<0?'<b class="dn">baja</b>':'<b>sin tendencia</b>':'<b>sin datos</b>';
+  $('dir').innerHTML=`El diario ${a('1d')} y el 4h ${a('4h')}. ${b.d?`Solo busco <b>${b.d>0?'largos':'cortos'}</b>.`:'No coinciden, así que hoy no se busca entrada en ninguna.'}`;$('rows').hidden=!b.d;$('fin').textContent=!b.d?'':VT[b.q.verdict]==='No entrar'?'Ninguna compensa ahora. Mejor no hacer nada.':`Me quedo con ${b.k}: es la mejor de las tres.`;
+  $('rows').innerHTML=['4h','1h','15m'].filter(k=>XS[k]).map(k=>{const x=XS[k],d=mainDir(x.tf),q=d?x.plans[d]:x.best;return `<button data-t="${k}" class="tfr" aria-pressed="${k===op}"><b>${TFN[k]}${k===b.k&&VT[q.verdict]!=='No entrar'?' · la elegida':''}</b><span class="tag ${q.verdict}">${VT[q.verdict]}</span><small>${VT[q.verdict]==='No entrar'?esc(q.reason):`${d>0?'Largo':'Corto'} en ${fmt(q.plan.entry)} · stop ${fmt(q.plan.sl)}`}</small></button>`}).join('');
 }
 $('rows').onclick=e=>{const b=e.target.closest('[data-t]');if(b)pickTf(b.dataset.t)};
 const lvl=(n,v,t='',c='')=>`<div class="lv"><span>${n}</span><i></i><b class="${c}">${v}</b>${t?`<small>${t}</small>`:''}</div>`;
@@ -731,9 +735,9 @@ function headline(){
     if(s.id==='r4'||s.id==='rd')return {c:'ESPERAR',k:'',t:'ESPERAR',p:`Entra solo cuando una vela ${s.id==='rd'?'diaria':'de 4h'} cierre fuera de este rango.`,h:lvl('Largo si cierra sobre',fmt(s.hi),`Faltan ${n1((s.hi/X.price-1)*100)} %`,'up')+lvl('Corto si cierra bajo',fmt(s.lo),`Faltan ${n1((1-s.lo/X.price)*100)} %`,'dn')};
     return {c:'ESPERAR',k:'',t:'ESPERAR',p:s.id==='rt'?`RSI 4h en ${n1(s.rsi,0)}. ${s.up?'Tendencia alcista: compra cuando baje de 40 y vuelva a subir.':'Tendencia bajista: vende cuando suba de 60 y vuelva a bajar.'}`:`RSI 1h en ${n1(s.rsi,0)}. Entra por debajo de 25 o por encima de 75.`,h:''}}
   const b=decide(XS),q=b.q;
-  if(!b.d)return {c:'RECHAZADA',k:'',t:'NO ENTRAR',p:'El diario y el 4h no apuntan al mismo lado, así que no hay una dirección clara.',h:''};
+  if(!b.d)return {c:'RECHAZADA',k:'',t:'NO ENTRAR',p:'El mercado no tiene una dirección clara. Toca esperar.',h:''};
   const nm=b.d>0?'largo':'corto',p=q.plan;
-  if(q.verdict==='RECHAZADA'||!p)return {c:'RECHAZADA',k:'',t:'NO ENTRAR',p:`La tendencia principal es ${b.d>0?'alcista':'bajista'}, pero ninguna entrada compensa ahora. En ${b.k}: ${q.reason}`,h:''};
+  if(q.verdict==='RECHAZADA'||!p)return {c:'RECHAZADA',k:'',t:'NO ENTRAR',p:`El mercado ${b.d>0?'sube':'baja'}, pero ahora ninguna entrada compensa el riesgo.`,h:''};
   return {c:q.verdict,k:q.verdict==='APROBADA'?'go':'',t:q.verdict==='APROBADA'?`SEÑAL · ${nm}`:`ESPERAR · ${nm}`,p:`${q.verdict==='APROBADA'&&!(CAL&&CAL.ok===2)?'Solo para la prueba. ':''}${q.reason} Mejor opción: ${b.k}.`,h:lvl(p.live?'Entrada a mercado':'Entrada límite',fmt(p.entry))+lvl('Stop-loss',fmt(p.sl),'','dn')+lvl('TP1',fmt(p.tp1.p),`${n1(p.n1)}R neto`,'up')+lvl('TP2',fmt(p.tp2.p),`${n1(p.rr)}R neto`,'up')};
 }
 function show(){
