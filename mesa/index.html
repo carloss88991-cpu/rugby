@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mesa de trading cripto</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#17121b">
+<title>Mesa de trading cripto</title><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="manifest.json"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png"><meta name="theme-color" content="#17121b">
 <style>
 :root{color-scheme:dark;--bg:#17121b;--pn:#221b28;--ln:#3a3042;--ink:#f6f1f7;--dim:#b5a8bb;--up:#36b89a;--dn:#f2706c;--wt:#e0ad4c;--ac:#c9a7e8}
 *{box-sizing:border-box;min-width:0}
@@ -46,6 +46,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:ta
  <div id="out" hidden>
   <div id="verd" aria-live="polite"></div>
   <div class="card" id="key" hidden></div>
+  <button class="card mk" id="avc" data-v="av" style="margin-top:14px" hidden><b>Instala la app y activa los avisos</b><small>Te avisa al móvil de cada señal, aunque la tengas cerrada</small></button>
   <div id="gate"></div>
   <h2>Gráfico</h2>
   <div class="row" id="tfs" role="group" aria-label="Temporalidad del gráfico" style="margin-bottom:8px"></div>
@@ -73,9 +74,15 @@ table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:ta
  <details><summary>Copia de seguridad</summary><div class="row"><button id="pbak">Copiar copia</button><button id="preset">Reiniciar prueba</button></div><label style="margin-top:10px">Pega aquí una copia para restaurarla<input id="pin" autocomplete="off"></label><button id="pres2" style="margin:8px 0">Restaurar</button></details></section>
 <section id="v-sc" hidden><h2 style="margin-top:6px">Mercados</h2><p id="scmsg" class="dim">Qué hacer ahora en cada una de tus monedas.</p><div id="scout"></div><button id="scan" style="width:100%">Actualizar</button></section>
 <section id="v-ma" hidden><h2 style="margin-top:6px">Más</h2>
+ <button class="card mk" data-v="av"><b>App y avisos</b><small>Instalar en el móvil y recibir señales las 24 horas</small></button>
  <button class="card mk" data-v="bt"><b>Probar estrategias</b><small>Comprueba con años de datos qué estrategia gana</small></button>
  <button class="card mk" data-v="di"><b>Diario</b><small>Apunta tus operaciones y vigila tus límites de pérdida</small></button>
  <button class="card mk" data-v="aj"><b>Ajustes</b><small>Monedas, cuenta, riesgo y fuente de datos</small></button></section>
+<section id="v-av" hidden><button data-v="ma" style="margin-bottom:8px">Volver</button><h2 style="margin-top:6px">App y avisos</h2>
+ <div class="card"><h3>Instalar la app</h3><p id="ins" class="dim"></p><button class="go" id="inb" hidden style="width:100%">Instalar</button></div>
+ <div class="card" style="margin-top:12px"><h3>Avisos 24 horas</h3><p id="avs" role="status"></p><p class="dim" id="avd"></p><div class="row"><button class="go" id="avon">Activar avisos</button><button id="avt" hidden>Enviar aviso de prueba</button><button id="avoff" hidden>Desactivar</button></div></div>
+ <h2>Último vigilado</h2><div id="avl"></div>
+ <p class="dim">Un servidor revisa tus monedas cada 15 minutos con la estrategia elegida y avisa de cada entrada y cada cierre. Son señales de prueba, no órdenes. En móviles Xiaomi, quita el ahorro de batería a Chrome para que no lleguen tarde.</p></section>
 <section id="v-bt" hidden><button data-v="ma" style="margin-bottom:8px">Volver</button><h2>Comparar estrategias</h2><p class="dim">Prueba cuatro estrategias clásicas con años de datos reales de tus pares. Sus parámetros son fijos, no se ajustan a tus datos, y tienen que ganar en las dos mitades del historial.</p><button class="go" id="lab">Comparar estrategias</button><div id="labout"></div><details style="margin-top:20px"><summary>Reglas del protocolo: histórico y calibración</summary><h2>Comprobar el par de Inicio</h2>
  <p class="dim">Repasa hasta 3.000 velas del par elegido y simula cada entrada APROBADA, solo con datos ya cerrados en ese momento. Descuenta un 0,12 % de comisión por operación completa. En altcoins aplica también el filtro de BTC. No incluye derivados, noticias ni deslizamiento, y confirma el gatillo en la propia temporalidad.</p>
  <button class="go" id="bt">Comprobar este par</button><div id="btout"></div><h2>Calibrar el protocolo</h2><p class="dim">Prueba hasta 144 combinaciones de filtros y salidas en todos los pares de Prueba, en 15m, 1h y 4h. Elige con el primer 60 % del historial y la examina con el 40 % final, que no ha visto. Tarda varios minutos.</p><button class="go" id="cal">Calibrar con datos reales</button><div id="calout"></div></details></section>
@@ -640,9 +647,9 @@ let X=null,op=OPS[LS.get('op','15m')]?LS.get('op','15m'):'15m',view=120,timer=nu
 const NET='No puedo conectar con Binance ni con Bybit. Revisa tu internet o desactiva la VPN si usas una. Lo reintento solo cada 20 segundos.';
 const say=(t,e)=>{$('msg').textContent=t;$('msg').className=e?'err':'';$('msg').hidden=!t};
 const n1=(x,d=1)=>(+x).toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d});
-const NAV=[['an','Inicio'],['pr','Prueba'],['sc','Mercados'],['ma','Más']],SUB=['bt','di','aj'];
+const NAV=[['an','Inicio'],['pr','Prueba'],['sc','Mercados'],['ma','Más']],SUB=['av','bt','di','aj'];
 $('nav').innerHTML=NAV.map(([k,n])=>`<button data-v="${k}" aria-pressed="${k==='an'}">${n}</button>`).join('');
-const go=v=>{for(const k of [...NAV.map(n=>n[0]),...SUB])$('v-'+k).hidden=k!==v;document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(SUB.includes(v)?'ma':v)));scrollTo(0,0);if(v==='sc'&&Date.now()-scanAt>3e5)scan();if(v==='di')diary();if(v==='pr'){paper();tick()}if(v==='an'&&X)draw()};
+const go=v=>{for(const k of [...NAV.map(n=>n[0]),...SUB])$('v-'+k).hidden=k!==v;document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(SUB.includes(v)?'ma':v)));scrollTo(0,0);if(v==='sc'&&Date.now()-scanAt>3e5)scan();if(v==='di')diary();if(v==='av')avShow();if(v==='pr'){paper();tick()}if(v==='an'&&X)draw()};
 let scanAt=0;document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
 const tfb=()=>$('tfs').innerHTML=Object.keys(OPS).map(k=>`<button data-t="${k}" style="flex:1" aria-pressed="${k===op}">${k}</button>`).join('');tfb();
 $('tfs').onclick=e=>{const b=e.target.closest('button');if(!b)return;pickTf(b.dataset.t)};
@@ -954,6 +961,28 @@ $('pcopy').onclick=e=>{const c=PT.T.filter(x=>x.ct);cp(e.target,`RESULTADOS DE L
 $('pbak').onclick=e=>cp(e.target,JSON.stringify(PT));
 $('pres2').onclick=()=>{try{const x=JSON.parse($('pin').value);if(!Array.isArray(x.T)||!x.ptr)throw 0;PT={skip:[],...x};saveP();$('pin').value='';paper();tick()}catch{$('pst').textContent='Esa copia no es válida.';$('pin').focus()}};
 setInterval(()=>{if(!document.hidden)tick()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();prices();if(timer&&X&&!demo&&Date.now()-X.now>6e4)run(true)}});paper();setTimeout(tick,4000);calShow();labShow();chips();
+/* ===== APP INSTALABLE Y AVISOS ===== */
+const AV='https://mesa-avisos.tutablaperiodica9.workers.dev',SWOK='serviceWorker'in navigator&&location.protocol==='https:',inst=()=>matchMedia('(display-mode: standalone)').matches;let bip=null,reg=null,avBusy=false;
+const avSt=()=>strat()||'r4',avPairs=()=>mk().map(s=>{try{return resolve(s).s}catch{return ''}}).filter(s=>/^[A-Z0-9]{2,16}USDT$/.test(s)),avApi=async(p,b)=>{const r=await fetch(AV+p,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{}),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.e||'HTTP '+r.status);return j};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;avInst()});addEventListener('appinstalled',()=>{bip=null;avInst()});
+function avInst(){$('inb').hidden=!bip;$('ins').textContent=inst()?'Ya la tienes instalada.':bip?'Se instala en un momento y se actualiza sola.':'Abre esta página en Chrome, toca el menú de los tres puntos y elige «Instalar aplicación» o «Añadir a pantalla de inicio».'}
+$('inb').onclick=async()=>{if(!bip)return;bip.prompt();await bip.userChoice;bip=null;avInst()};
+const avSub=async()=>reg?reg.pushManager.getSubscription():null;
+async function avSync(){try{const s=await avSub(),k=avSt()+avPairs().join();if(s&&LS.get('avk','')!==k){await avApi('/on',{sub:s.toJSON(),st:avSt(),pairs:avPairs()});LS.set('avk',k)}}catch{}}
+async function avShow(msg){
+  avInst();const s=await avSub().catch(()=>null),can=SWOK&&'PushManager'in self&&'Notification'in self,on=!!s&&Notification.permission==='granted';
+  $('avon').hidden=on||!can;$('avt').hidden=$('avoff').hidden=!on;$('avc').hidden=on||!SWOK;
+  $('avs').textContent=msg||(!can?'Este navegador no admite avisos. Abre la app con Chrome.':on?'Activados en este móvil.':Notification.permission==='denied'?'Chrome tiene bloqueados los avisos de esta página. Toca el icono junto a la dirección > Permisos > Notificaciones > Permitir.':'Desactivados.');
+  $('avd').textContent=`Vigila ${mk().join(', ')} con «${STR[avSt()].n}»${strat()?'':', la que se usa por defecto hasta que compares estrategias'}.`;
+  if($('v-av').hidden)return;try{const e=await avApi('/estado');$('avl').innerHTML=e.at?`<p>Última revisión: ${hm(e.at)}. ${Object.keys(e.src||{}).length?'Datos de '+esc(Object.keys(e.src).join(', '))+'.':''}${e.bad&&e.bad.length?' Sin datos: '+esc(e.bad.join('; '))+'.':''}</p>`+((e.avisos||[]).map(a=>`<div class="card" style="margin-bottom:8px"><b>${esc(a.t)}</b> <small>${hm(a.at)}</small><p>${esc(a.b)}</p></div>`).join('')||'<p class="dim">Aún no ha salido ninguna señal.</p>'):'<p class="dim">Empieza a vigilar cuando actives los avisos.</p>'}catch{$('avl').innerHTML='<p class="dim">No he podido consultar el servidor.</p>'}
+}
+const avDo=async f=>{if(avBusy)return;avBusy=true;let m;try{m=await f()}catch(e){m='No se ha podido: '+e.message}avBusy=false;avShow(m)};
+$('avon').onclick=()=>avDo(async()=>{const p=await Notification.requestPermission();if(p!=='granted')return '';reg=reg||await navigator.serviceWorker.ready;const {k}=await avApi('/k'),b=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const s=await avSub()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b});await avApi('/on',{sub:s.toJSON(),st:avSt(),pairs:avPairs()});LS.set('avk',avSt()+avPairs().join());await avApi('/test',{endpoint:s.endpoint});return 'Activados. Te acabo de enviar un aviso de prueba.'});
+$('avt').onclick=()=>avDo(async()=>{const s=await avSub(),r=await avApi('/test',{endpoint:s.endpoint});return r.s>=200&&r.s<300?'Aviso de prueba enviado.':'El servicio de avisos ha respondido '+r.s+'. Desactiva y vuelve a activar.'});
+$('avoff').onclick=()=>avDo(async()=>{const s=await avSub();if(s){await avApi('/off',{endpoint:s.endpoint}).catch(()=>{});await s.unsubscribe()}LS.set('avk','');return 'Desactivados.'});
+if(SWOK)navigator.serviceWorker.register('sw.js').then(async()=>{reg=await navigator.serviceWorker.ready;avShow();avSync()}).catch(()=>{});
+setInterval(avSync,3e4);
 
 const opt=a=>$('syms').innerHTML=a.map(s=>`<option value="${esc(s)}">`).join('');
 opt(['BTCUSDT','ETHUSDT','XRPUSDT','SOLUSDT','BNBUSDT','DOGEUSDT','ADAUSDT','LINKUSDT','AVAXUSDT','SUIUSDT']);
