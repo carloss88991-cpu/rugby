@@ -83,7 +83,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:ta
  <div class="card" style="margin-top:12px"><h3>Avisos 24 horas</h3><p id="avs" role="status"></p><p class="dim" id="avd"></p><ul id="avh" hidden><li class="z">Quita la VPN, el bloqueador de anuncios y el DNS privado (Ajustes > Conexión > DNS privado > Desactivado).</li><li class="z">Cambia de wifi a datos móviles y vuelve a pulsar.</li><li class="z">Actualiza Chrome y los Servicios de Google Play en Play Store.</li><li class="z">Reinicia el móvil y prueba otra vez.</li></ul><div class="row"><button class="go" id="avon">Activar avisos</button><button id="avt" hidden>Enviar aviso de prueba</button><button id="avoff" hidden>Desactivar</button></div></div>
  <h2>Último vigilado</h2><div id="avl"></div>
  <p class="dim">Un servidor revisa tus monedas cada 15 minutos con la estrategia elegida y avisa de cada entrada y cada cierre. Son señales de prueba, no órdenes. En móviles Xiaomi, quita el ahorro de batería a Chrome para que no lleguen tarde.</p></section>
-<section id="v-bt" hidden><button data-v="ma" style="margin-bottom:8px">Volver</button><h2>Comparar estrategias</h2><p class="dim">Prueba 11 estrategias, incluidas dos de Fibonacci, con años de datos reales de tus monedas y de otras 12. Las reglas son fijas. Para pasar, tienen que ganar en los dos grupos y en las dos mitades del historial.</p><button class="go" id="lab">Comparar estrategias</button><div id="labout"></div><details style="margin-top:20px"><summary>Reglas del protocolo: histórico y calibración</summary><h2>Comprobar el par de Inicio</h2>
+<section id="v-bt" hidden><button data-v="ma" style="margin-bottom:8px">Volver</button><h2>40 estrategias para Bitcoin</h2><p class="dim">Tendencia, rebote, velas, smart money, Fibonacci, volumen y una al azar como control, con todo el historial disponible de BTC. Tarda un par de minutos.</p><button class="go" id="b40">Probar las 40</button><div id="b40out"></div><h2>Comparar en 18 monedas</h2><p class="dim">Prueba 11 estrategias, incluidas dos de Fibonacci, con años de datos reales de tus monedas y de otras 12. Las reglas son fijas. Para pasar, tienen que ganar en los dos grupos y en las dos mitades del historial.</p><button class="go" id="lab">Comparar estrategias</button><div id="labout"></div><details style="margin-top:20px"><summary>Reglas del protocolo: histórico y calibración</summary><h2>Comprobar el par de Inicio</h2>
  <p class="dim">Repasa hasta 3.000 velas del par elegido y simula cada entrada APROBADA, solo con datos ya cerrados en ese momento. Descuenta un 0,12 % de comisión por operación completa. En altcoins aplica también el filtro de BTC. No incluye derivados, noticias ni deslizamiento, y confirma el gatillo en la propia temporalidad.</p>
  <button class="go" id="bt">Comprobar este par</button><div id="btout"></div><h2>Calibrar el protocolo</h2><p class="dim">Prueba hasta 144 combinaciones de filtros y salidas en todos los pares de Prueba, en 15m, 1h y 4h. Elige con el primer 60 % del historial y la examina con el 40 % final, que no ha visto. Tarda varios minutos.</p><button class="go" id="cal">Calibrar con datos reales</button><div id="calout"></div></details></section>
 <section id="v-di" hidden><button data-v="ma" style="margin-bottom:8px">Volver</button><h2 style="margin-top:6px">Diario y límites</h2><div id="dsum"></div><div id="dlist"></div></section>
@@ -599,6 +599,93 @@ function demoData(seed=7,flat){
   const agg=ms=>{const r=[];let k=null;for(const x of b){const t=ms===6048e5?Math.floor((x.t-3456e5)/ms)*ms+3456e5:Math.floor(x.t/ms)*ms;if(!k||k.t!==t){k={...x,t};r.push(k)}else{k.h=Math.max(k.h,x.h);k.l=Math.min(k.l,x.l);k.c=x.c;k.v+=x.v;k.tb+=x.tb}}return r};
   const o={};for(const k of STACK)o[k]=k==='5m'?b.slice(-1000):agg(TFMS[k]).slice(-1000);o['1m']=b.slice(-300);return o;
 }
+/* ===== 40 ESTRATEGIAS PARA BITCOIN =====
+   Cada una recorre las velas hacia delante y solo usa datos ya cerrados. Reglas y parámetros de manual, sin ajustar.
+   salida 'ch' = stop dinámico a 3 ATR; número = objetivo en veces el riesgo; 0 = objetivo propio */
+const smaN=(a,n)=>{let s=0;return a.map((x,i)=>{s+=x;if(i>=n)s-=a[i-n];return s/Math.min(n,i+1)})};
+function bPrep(c){
+  const n=c.length,x=c.map(q=>q.c),P=stratPrep(c),hh=(k,i)=>{let h=-Infinity;for(let q=Math.max(0,i-k+1);q<=i;q++)if(c[q].h>h)h=c[q].h;return h},ll=(k,i)=>{let l=Infinity;for(let q=Math.max(0,i-k+1);q<=i;q++)if(c[q].l<l)l=c[q].l;return l};
+  P.x=x;P.hh=hh;P.ll=ll;P.e9=ema(x,9);P.e21=ema(x,21);P.e50=ema(x,50);P.s50=smaN(x,50);P.s200=smaN(x,200);P.R2=rsi(x,2);const f=ema(x,12),s=ema(x,26);P.mc=f.map((v,i)=>v-s[i]);P.ms=ema(P.mc,9);
+  let a=0,b=0,t=0,z=0;P.dp=Array(n).fill(0);P.dm=Array(n).fill(0);P.adx=Array(n).fill(0);
+  for(let i=1;i<n;i++){const u=c[i].h-c[i-1].h,d=c[i-1].l-c[i].l,tr=Math.max(c[i].h-c[i].l,Math.abs(c[i].h-x[i-1]),Math.abs(c[i].l-x[i-1]));a+=((u>d&&u>0?u:0)-a)/14;b+=((d>u&&d>0?d:0)-b)/14;t+=(tr-t)/14;P.dp[i]=a/t*100;P.dm[i]=b/t*100;z+=(100*Math.abs(a-b)/((a+b)||1)-z)/14;P.adx[i]=z}
+  P.st=Array(n).fill(1);let up=0,dn=Infinity,d=1;for(let i=0;i<n;i++){const m=(c[i].h+c[i].l)/2,A=P.A[i]*3;if(i){const U=m-A,D=m+A;up=x[i-1]>up?Math.max(U,up):U;dn=x[i-1]<dn?Math.min(D,dn):D;if(d>0&&x[i]<up)d=-1,dn=D;else if(d<0&&x[i]>dn)d=1,up=U}else{up=m-A;dn=m+A}P.st[i]=d}
+  P.obv=[0];for(let i=1;i<n;i++)P.obv[i]=P.obv[i-1]+Math.sign(x[i]-x[i-1])*c[i].v;P.vm=smaN(c.map(q=>q.v),20);
+  return P;
+}
+const flip=(f,put,n)=>{let p=0;for(let i=1;i<n;i++){const s=f(i);if(s&&p&&s!==p&&i>=250)put(i,s);if(s)p=s}};
+const edge=(f,put,n)=>{let p=0;for(let i=1;i<n;i++){const s=f(i);if(s&&s!==p&&i>=250)put(i,s);p=s}};
+const tr=(P,i)=>P.x[i]>P.e200[i]?1:-1;
+const don=k=>(c,P,put,n)=>edge(i=>i<k+1?0:P.x[i]>P.hh(k,i-1)?1:P.x[i]<P.ll(k,i-1)?-1:0,put,n);
+const ichi=(c,P,put,n)=>{const m=(k,i)=>(P.hh(k,i)+P.ll(k,i))/2;edge(i=>{if(i<80)return 0;const j=i-26,a=(m(9,j)+m(26,j))/2,b=m(52,j),x=P.x[i];return x>Math.max(a,b)&&m(9,i)>m(26,i)?1:x<Math.min(a,b)&&m(9,i)<m(26,i)?-1:0},put,n)};
+const boll=(c,P,put,n)=>{for(let i=250;i<n;i++){const z=j=>(P.x[j]-P.ma[j])/(P.sd[j]||1),D=z(i-1)<-2&&z(i)>-2?1:z(i-1)>2&&z(i)<2?-1:0;if(D)put(i,D,null,P.ma[i])}};
+const fibo=(a,b)=>(c,P,put,n)=>{let done=0;for(let i=250;i<n;i++){const D=tr(P,i),o=(D>0?P.L:P.H)[i][0],t=(D>0?P.H:P.L)[i][0];if(!o||!t||o.i>=t.i||t.i===done)continue;const g=t.p-o.p,z=k=>t.p-g*k;if(g*D<3*P.A[i])continue;let bad=0;for(let j=t.i+1;j<=i;j++)if(D>0?c[j].l<=o.p:c[j].h>=o.p){bad=1;break}
+  if(!bad&&(D>0?c[i].l<=z(a)&&P.x[i]>z(b)&&P.x[i]>c[i].o:c[i].h>=z(a)&&P.x[i]<z(b)&&P.x[i]<c[i].o)){done=t.i;put(i,D,o.p-D*.3*P.A[i],t.p+g*.27)}}};
+const sweep=(c,P,put,n)=>{for(let i=250;i<n;i++){const x=c[i],l=P.ll(20,i-1),h=P.hh(20,i-1),T=tr(P,i);if(T>0&&x.l<l&&x.c>l&&x.c>x.o)put(i,1,x.l-.3*P.A[i]);if(T<0&&x.h>h&&x.c<h&&x.c<x.o)put(i,-1,x.h+.3*P.A[i])}};
+const B40=[
+ ['Rotura de 20 velas','4h','ch','Tendencia',don(20)],
+ ['Rotura de 55 días','1d','ch','Tendencia',don(55)],
+ ['Cruce EMA 9/21','4h','ch','Tendencia',(c,P,p,n)=>flip(i=>Math.sign(P.e9[i]-P.e21[i]),p,n)],
+ ['Cruce EMA 20/50','4h','ch','Tendencia',(c,P,p,n)=>flip(i=>Math.sign(P.e2[i]-P.e50[i]),p,n)],
+ ['Cruce dorado 50/200','1d','ch','Tendencia',(c,P,p,n)=>flip(i=>i<200?0:Math.sign(P.s50[i]-P.s200[i]),p,n)],
+ ['MACD a favor de tendencia','4h','ch','Tendencia',(c,P,p,n)=>flip(i=>Math.sign(P.mc[i]-P.ms[i]),(i,D)=>D===tr(P,i)&&p(i,D),n)],
+ ['MACD cruza cero','1d','ch','Tendencia',(c,P,p,n)=>flip(i=>Math.sign(P.mc[i]),p,n)],
+ ['Supertrend','4h','ch','Tendencia',(c,P,p,n)=>flip(i=>P.st[i],p,n)],
+ ['Supertrend','1d','ch','Tendencia',(c,P,p,n)=>flip(i=>P.st[i],p,n)],
+ ['ADX con fuerza','4h','ch','Tendencia',(c,P,p,n)=>edge(i=>P.adx[i]>25?Math.sign(P.dp[i]-P.dm[i]):0,p,n)],
+ ['Nube de Ichimoku','4h','ch','Tendencia',ichi],
+ ['Nube de Ichimoku','1d','ch','Tendencia',ichi],
+ ['Parabolic SAR','4h','ch','Tendencia',(c,P,p,n)=>{let d=1,s=c[0].l,e=c[0].h,a=.02;for(let i=1;i<n;i++){s+=a*(e-s);if(d>0){s=Math.min(s,c[i-1].l,c[Math.max(0,i-2)].l);if(c[i].l<s){d=-1;s=e;e=c[i].l;a=.02;if(i>=250&&tr(P,i)<0)p(i,-1)}else if(c[i].h>e){e=c[i].h;a=Math.min(.2,a+.02)}}else{s=Math.max(s,c[i-1].h,c[Math.max(0,i-2)].h);if(c[i].h>s){d=1;s=e;e=c[i].h;a=.02;if(i>=250&&tr(P,i)>0)p(i,1)}else if(c[i].l<e){e=c[i].l;a=Math.min(.2,a+.02)}}}}],
+ ['Momento de 30 días','1d','ch','Tendencia',(c,P,p,n)=>flip(i=>i<30?0:Math.sign(P.x[i]-P.x[i-30]),p,n)],
+ ['Aroon','4h','ch','Tendencia',(c,P,p,n)=>flip(i=>{if(i<26)return 0;let h=i-25,l=i-25;for(let q=i-24;q<=i;q++){if(c[q].h>=c[h].h)h=q;if(c[q].l<=c[l].l)l=q}return Math.sign(h-l)},p,n)],
+ ['Canal de Keltner','4h','ch','Tendencia',(c,P,p,n)=>edge(i=>{const k=(P.x[i]-P.e2[i])/P.A[i];return k>2?1:k<-2?-1:0},p,n)],
+ ['Heikin Ashi','1d','ch','Tendencia',(c,P,p,n)=>{let o=c[0].o,q=0;for(let i=1;i<n;i++){const pc=(c[i-1].o+c[i-1].h+c[i-1].l+c[i-1].c)/4;o=(o+pc)/2;const k=Math.sign((c[i].o+c[i].h+c[i].l+c[i].c)/4-o);if(k&&k!==q&&q&&i>=250&&k===tr(P,i))p(i,k);if(k)q=k}}],
+ ['RSI de 2 periodos','1d',1,'Rebote',(c,P,p,n)=>edge(i=>P.R2[i]<10&&P.x[i]>P.s200[i]?1:P.R2[i]>90&&P.x[i]<P.s200[i]?-1:0,p,n)],
+ ['RSI sale de 30/70','4h',1.5,'Rebote',(c,P,p,n)=>{for(let i=250;i<n;i++){const a=P.R[i-1],b=P.R[i];if(a<30&&b>=30)p(i,1);if(a>70&&b<=70)p(i,-1)}}],
+ ['Rebote en Bollinger','1h',0,'Rebote',boll],
+ ['Rebote en Bollinger','4h',0,'Rebote',boll],
+ ['Estocástico a favor','4h',2,'Rebote',(c,P,p,n)=>{const k=i=>{const h=P.hh(14,i),l=P.ll(14,i);return 100*(P.x[i]-l)/((h-l)||1)};for(let i=250;i<n;i++){const a=k(i-1),b=k(i),T=tr(P,i);if(T>0&&a<20&&b>=20)p(i,1);if(T<0&&a>80&&b<=80)p(i,-1)}}],
+ ['CCI vuelve de ±100','4h',2,'Rebote',(c,P,p,n)=>{const t=c.map(q=>(q.h+q.l+q.c)/3),m=smaN(t,20),k=i=>{let d=0;for(let q=i-19;q<=i;q++)d+=Math.abs(t[q]-m[i]);return (t[i]-m[i])/(.015*d/20||1)};for(let i=250;i<n;i++){const a=k(i-1),b=k(i);if(a<-100&&b>=-100)p(i,1);if(a>100&&b<=100)p(i,-1)}}],
+ ['Vuelta al VWAP de 24 h','1h',0,'Rebote',(c,P,p,n)=>{let a=0,b=0,d=0;const t=c.map(q=>(q.h+q.l+q.c)/3);for(let i=0;i<n;i++){const v=c[i].v;a+=t[i]*v;b+=v;d+=t[i]*t[i]*v;if(i>=24){const w=c[i-24].v,u=t[i-24];a-=u*w;b-=w;d-=u*u*w}if(i<250||!b)continue;const m=a/b,z=(P.x[i]-m)/(Math.sqrt(Math.max(0,d/b-m*m))||1);if(z<-2.5&&P.x[i]>c[i].o)p(i,1,null,m);if(z>2.5&&P.x[i]<c[i].o)p(i,-1,null,m)}}],
+ ['Vela envolvente','4h',2,'Velas',(c,P,p,n)=>{for(let i=250;i<n;i++){const a=c[i-1],b=c[i],T=tr(P,i);if(T>0&&a.c<a.o&&b.c>a.o&&b.o<=a.c)p(i,1);if(T<0&&a.c>a.o&&b.c<a.o&&b.o>=a.c)p(i,-1)}}],
+ ['Martillo y estrella fugaz','4h',2,'Velas',(c,P,p,n)=>{for(let i=250;i<n;i++){const b=c[i],g=b.h-b.l,T=tr(P,i);if(g<P.A[i])continue;if(T>0&&(Math.min(b.o,b.c)-b.l)/g>.6)p(i,1,b.l-.2*P.A[i]);if(T<0&&(b.h-Math.max(b.o,b.c))/g>.6)p(i,-1,b.h+.2*P.A[i])}}],
+ ['Vela interior','1d',2,'Velas',(c,P,p,n)=>{for(let i=250;i<n;i++){const m=c[i-2],a=c[i-1];if(a.h<m.h&&a.l>m.l){if(P.x[i]>m.h)p(i,1,m.l);if(P.x[i]<m.l)p(i,-1,m.h)}}}],
+ ['Rango mínimo de 7 días','1d','ch','Velas',(c,P,p,n)=>{for(let i=250;i<n;i++){const a=c[i-1],g=a.h-a.l;let ok=1;for(let q=i-7;q<i-1;q++)if(c[q].h-c[q].l<=g)ok=0;if(ok){if(P.x[i]>a.h)p(i,1);if(P.x[i]<a.l)p(i,-1)}}}],
+ ['Hueco de valor (FVG)','4h',2.5,'Smart money',(c,P,p,n)=>{let G=[];for(let i=2;i<n;i++){G=G.filter(g=>{if(i-g.j>40)return false;const x=c[i],t=g.D>0?x.l<=g.hi:x.h>=g.lo;if(!t)return true;if(i>=250&&g.D===tr(P,i)&&(g.D>0?x.c>g.lo&&x.c>x.o:x.c<g.hi&&x.c<x.o))p(i,g.D,g.D>0?g.lo-.5*P.A[i]:g.hi+.5*P.A[i]);return false});if(c[i].l-c[i-2].h>.3*P.A[i])G.push({D:1,lo:c[i-2].h,hi:c[i].l,j:i});if(c[i-2].l-c[i].h>.3*P.A[i])G.push({D:-1,lo:c[i].h,hi:c[i-2].l,j:i})}}],
+ ['Order block','4h',2.5,'Smart money',(c,P,p,n)=>{let z=null,q=0;for(let i=60;i<n;i++){const x=c[i];if(z){if(i-z.j>40||(z.D>0?x.c<z.lo:x.c>z.hi))z=null;else if(i>z.j&&(z.D>0?x.l<=z.hi&&x.c>x.o:x.h>=z.lo&&x.c<x.o)){if(i>=250)p(i,z.D,z.D>0?z.lo-.3*P.A[i]:z.hi+.3*P.A[i]);z=null}}const s=x.c>P.hh(20,i-1)?1:x.c<P.ll(20,i-1)?-1:0;if(s&&s!==q)for(let k=i-1;k>i-12;k--)if(s>0?c[k].c<c[k].o:c[k].c>c[k].o){z={D:s,lo:c[k].l,hi:c[k].h,j:i};break}if(s)q=s}}],
+ ['Barrida de liquidez','1h',2.5,'Smart money',sweep],
+ ['Rotura y retesteo','4h',2.5,'Smart money',(c,P,p,n)=>{let z=null,u=0,w=0;for(let i=60;i<n;i++){const x=c[i],h=P.H[i][0],l=P.L[i][0];if(z){if(i-z.j>30||(z.D>0?x.c<z.v-P.A[i]:x.c>z.v+P.A[i]))z=null;else if(z.D>0?x.l<=z.v+.2*P.A[i]&&x.c>z.v&&x.c>x.o:x.h>=z.v-.2*P.A[i]&&x.c<z.v&&x.c<x.o){if(i>=250)p(i,z.D,z.v-z.D*P.A[i]);z=null}}if(h&&h.i!==u&&x.c>h.p){z={D:1,v:h.p,j:i};u=h.i}if(l&&l.i!==w&&x.c<l.p){z={D:-1,v:l.p,j:i};w=l.i}}}],
+ ['Doble suelo y doble techo','4h',0,'Smart money',(c,P,p,n)=>{let u=0,w=0;for(let i=250;i<n;i++)for(const D of [1,-1]){const [b,a]=(D>0?P.L:P.H)[i];if(!a||!b||b.i===(D>0?u:w)||b.i-a.i<10||b.i-a.i>60||i-b.i>40||Math.abs(a.p-b.p)>.5*P.A[i])continue;const k=D>0?Math.max(...c.slice(a.i,b.i).map(q=>q.h)):Math.min(...c.slice(a.i,b.i).map(q=>q.l));if(D*(P.x[i]-k)>0){if(D>0)u=b.i;else w=b.i;const s=(D>0?Math.min(a.p,b.p):Math.max(a.p,b.p))-D*.3*P.A[i];p(i,D,s,P.x[i]+(k-s))}}}],
+ ['Fibonacci 0,382-0,5','4h',0,'Fibonacci',fibo(.382,.5)],
+ ['Fibonacci 0,5-0,618','4h',0,'Fibonacci',fibo(.5,.618)],
+ ['Fibonacci 0,618-0,786','1h',0,'Fibonacci',fibo(.618,.786)],
+ ['Rotura con volumen doble','4h','ch','Volumen y horario',(c,P,p,n)=>don(20)(c,P,(i,D)=>c[i].v>2*P.vm[i]&&p(i,D),n)],
+ ['Rotura del OBV','1d','ch','Volumen y horario',(c,P,p,n)=>edge(i=>{if(i<52)return 0;let h=-Infinity,l=Infinity;for(let q=i-50;q<i;q++){h=Math.max(h,P.obv[q]);l=Math.min(l,P.obv[q])}return P.obv[i]>h?1:P.obv[i]<l?-1:0},p,n)],
+ ['Rotura del rango asiático','1h',2,'Volumen y horario',(c,P,p,n)=>{let d=-1,h=0,l=0,u=1;for(let i=0;i<n;i++){const D=Math.floor(c[i].t/864e5),H=new Date(c[i].t).getUTCHours();if(D!==d){d=D;h=-Infinity;l=Infinity;u=0}if(H<8){h=Math.max(h,c[i].h);l=Math.min(l,c[i].l)}else if(!u&&H<16&&h>l){const s=P.x[i]>h?1:P.x[i]<l?-1:0;if(s){u=1;if(i>=250)p(i,s,(h+l)/2)}}}}],
+ ['Entradas al azar (control)','4h','ch','Control',(c,P,p,n)=>{let s=12345;for(let i=250;i<n;i++){s=(s*48271)%2147483647;if(s%25===0)p(i,s%50===0?1:-1)}}]
+].map(([n,tf,x,g,f],i)=>({id:i,n,tf,x,g,f}));
+function bRun(S,c,P,mu){
+  const ms=TFMS[S.tf],sig=[],A=P.A,out=[],xm=S.x==='ch'?'ch':'full';let free=0;
+  S.f(c,P,(i,D,sl,tp)=>sig.push([i,D,sl,tp]),c.length);
+  for(const [i,D,s0,t0] of sig){if(i>=c.length-1||c[i].t+ms<free)continue;const a=A[i],px=c[i].c;let sl=s0==null?px-D*(xm==='ch'?3:2)*a:s0;if(D*(px-sl)<.8*a)sl=px-D*.8*a;const tp=t0!=null?t0:px+D*(S.x==='ch'?9:S.x||2)*Math.abs(px-sl);
+    const o=openSim('',S.tf,{dir:D,sl,a,tp1:{p:tp},tp2:{p:tp}},c[i].t+ms,c[i+1].o,{xm});if(!o)continue;for(let j=i+1;j<c.length&&!o.ct;j+=40)stepSim(o,c.slice(j,j+40),ms);if(!o.ct)break;
+    if(D>0)o.ret-=.0001*(o.ct-o.et)/288e5;out.push({t:o.et,ct:o.ct,dir:D,r:o.ret/o.rp,e:(o.ret-D*mu*(o.ct-o.et))/o.rp});free=o.ct+1}
+  return out;
+}
+const bAgg=(h,ms)=>{const r=[];let k=null;for(const x of h){const t=Math.floor(x.t/ms)*ms;if(!k||k.t!==t){k={...x,t};r.push(k)}else{k.h=Math.max(k.h,x.h);k.l=Math.min(k.l,x.l);k.c=x.c;k.v+=x.v}}return r};
+/* Corrige por haber probado 40 a la vez: remuestrea semanas enteras y mira hasta dónde llega la MEJOR de 40 cuando ninguna tiene ventaja */
+function bScore(R,t0,t1){
+  const W=Math.floor((t1-t0)/6048e5)+1,M=R.map(a=>{const w=new Float64Array(W);for(const x of a)w[Math.min(W-1,Math.max(0,Math.floor((x.t-t0)/6048e5)))]+=x.r;return w});
+  const Q=R.map((a,k)=>{const z=stats(a),w=M[k],mu=sum([...w])/W,sd=Math.sqrt(sum([...w].map(v=>(v-mu)**2))/(W-1))||1,T=[0,1,2].map(j=>stats(a.filter(x=>Math.min(2,Math.floor((x.t-t0)/(t1-t0)*3))===j)).m);let q=0,pk=0,dd=0;for(const x of a){q+=x.r;pk=Math.max(pk,q);dd=Math.max(dd,pk-q)}
+    return {n:z.n,win:z.win,m:z.m,tot:z.tot,T,dd,mu,se:sd/Math.sqrt(W),t:mu/sd*Math.sqrt(W),x:a.length?sum(a.map(x=>x.e))/a.length:0}});
+  const ok=Q.map((q,k)=>k).filter(k=>Q[k].n>=40),N=1500,mx=[];let s=777;for(let b=0;b<N;b++){const cnt=new Uint16Array(W);for(let i=0;i<W;i++){s=(s*48271)%2147483647;cnt[s%W]++}let m=-9;for(const k of ok){let v=0;const w=M[k];for(let i=0;i<W;i++)if(cnt[i])v+=cnt[i]*w[i];const t=(v/W-Q[k].mu)/Q[k].se;if(t>m)m=t}mx.push(m)}
+  mx.sort((a,b)=>a-b);Q.forEach(q=>{q.p=q.n<40?1:mx.filter(v=>v>=q.t).length/N;const e=q.T.every(v=>v>0)&&q.x>0;q.ok=q.n<40?0:q.p<.05&&e?2:q.p<.3&&e?1:0;delete q.mu;delete q.se});
+  return {Q,lim:mx[Math.floor(N*.95)]};
+}
+async function bAll(h,tick){
+  const D={'1h':h,'4h':bAgg(h,144e5),'1d':bAgg(h,864e5)},P={},t0=h[0].t,t1=last(h).t,mu=(last(h).c/h[0].c-1>0?Math.log(last(h).c/h[0].c):0)/(t1-t0),R=[];
+  for(const S of B40){if(tick){tick(S);await new Promise(z=>setTimeout(z))}P[S.tf]=P[S.tf]||bPrep(D[S.tf]);R.push(bRun(S,D[S.tf],P[S.tf],mu))}
+  return {...bScore(R,t0,t1),from:t0,to:t1,px:[h[0].c,last(h).c],bars:h.length};
+}
 /* ===== DATOS ===== */
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LS={get(k,d){try{const v=localStorage.getItem('mt_'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('mt_'+k,JSON.stringify(v))}catch{}}};
@@ -906,6 +993,21 @@ function labShow(){const o=$('labout');if(!LAB){o.innerHTML='';return}const T=['
   +(()=>{const card=k=>{const s=LAB.S[k],w=300,h=70,P=[0,...(s.cur||[])],mn=Math.min(...P),mx=Math.max(...P),y=v=>4+(mx-v)/((mx-mn)||1)*(h-8);return `<div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between;align-items:center"><h3>${STR[k].n}</h3><span class="tag ${C[s.ok]}">${s.few?'Pocos datos':T[s.ok]}</span></div><p>${s.few?'Hay muy pocas operaciones para juzgarla.':`${s.m>0?'Ganó':'Perdió'} ${n1(Math.abs(s.m)*100,0)} céntimos de media por cada euro arriesgado, en ${s.n} operaciones.`}</p><details><summary>Ver detalles</summary><p class="dim">${STR[k].d}.</p>${s.few?'':`<div class="scroll"><table><tr><th>Ops.</th><th>Aciertos</th><th>Media</th><th>Total</th></tr><tr><td>${s.n}</td><td>${n1(s.win*100,0)} %</td><td class="${cls(s.m)}">${n1(s.m,2)}R</td><td class="${cls(s.tot)}">${n1(s.tot,0)}R</td></tr></table></div><svg viewBox="0 0 ${w} ${h}" style="width:100%" role="img" aria-label="Resultado acumulado en R"><line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" stroke="#6a5a75"/><polyline fill="none" stroke="#c9a7e8" stroke-width="2" points="${P.map((v,i)=>i/(P.length-1)*w+','+y(v)).join(' ')}"/></svg><small>${d(s.from)} a ${d(s.to)}. Primera mitad ${n1(s.h[0],2)}R, segunda ${n1(s.h[1],2)}R. Tus monedas ${n1(s.A.m,2)}R, las otras ${n1(s.B.m,2)}R. Largos ${n1(s.L.m,2)}R, cortos ${n1(s.C.m,2)}R. Peor racha ${n1(-s.dd,0)}R. Fiabilidad t = ${n1(s.t)} (se pide 2,6).</small>`}</details><button data-use="${k}" style="margin-top:8px" aria-pressed="${LAB.use===k}">${LAB.use===k?'En uso en Prueba':'Usar en Prueba'}</button></div>`},K=Object.keys(STR).sort((a,b)=>LAB.S[b].ok-LAB.S[a].ok||LAB.S[b].t-LAB.S[a].t),y=K.filter(k=>LAB.S[k].ok),z=K.filter(k=>!LAB.S[k].ok);return y.map(card).join('')+(z.length?`<details style="margin-top:12px"><summary>Descartadas (${z.length})</summary>${z.map(card).join('')}</details>`:'')})()
   +`<p class="dim">${LAB.np} pares. Incluye comisiones, deslizamiento y un funding supuesto de 0,01 % cada 8 h para los largos. Son monedas que hoy siguen siendo grandes, así que el resultado sale algo optimista.${LAB.bad.length?' Sin datos: '+esc(LAB.bad.join(', '))+'.':''}</p>`}
 $('labout').onclick=e=>{if(e.target.id==='labcp'){const Q=LAB;cp(e.target,`COMPARACIÓN DE ESTRATEGIAS ${new Date(Q.at).toLocaleString('es-ES')} · ${Q.np} pares\n`+Object.keys(STR).map(k=>{const s=Q.S[k],d=t=>new Date(t).toLocaleDateString('es-ES');return s.few?`${STR[k].n}: pocas operaciones (${s.n})`:`${STR[k].n}: ${['SIN VENTAJA','INDICIOS','VENTAJA'][s.ok]} | ${s.n} ops | aciertos ${n1(s.win*100,0)} % | media ${n1(s.m,3)}R | total ${n1(s.tot)}R | t ${n1(s.t,2)} | mitades ${n1(s.h[0],2)} / ${n1(s.h[1],2)} | tus monedas ${n1(s.A.m,2)} / otras ${n1(s.B.m,2)} | largos ${s.L.n}: ${n1(s.L.m,2)}R | cortos ${s.C.n}: ${n1(s.C.m,2)}R | peor racha ${n1(-s.dd)}R | ${d(s.from)} a ${d(s.to)}`}).join('\n')+'\nEn uso: '+(LAB.use?STR[LAB.use].n:'ninguna')+(Q.bad.length?'\nSin datos: '+Q.bad.join(', '):''));return}const b=e.target.closest('[data-use]');if(!b)return;LAB.use=LAB.use===b.dataset.use?null:b.dataset.use;LS.set('lab',LAB);labShow();if(PT)paper();scanAt=0;if(X)run()};
+/* 40 estrategias, solo Bitcoin */
+let BQ=LS.get('b40',null);
+$('b40').onclick=async()=>{const o=$('b40out'),b=$('b40');b.disabled=true;let wl=null,h=null,src='';const say=(t,p)=>o.innerHTML=`<p>${esc(t)}</p><div class="tr"><div class="bar" style="width:${p}%"></div></div>`;try{wl=await navigator.wakeLock.request('screen')}catch{}
+  for(const id of ['spot','binance','bybit'])try{const Z=[];let end=0,n=0;while(n<82000){const r=await SRC[id].k('BTCUSDT','1h',1000,end?(id==='bybit'?`&end=${end}`:`&endTime=${end}`):'');if(!r.length)break;Z.push(r);n+=r.length;end=r[0].t-1;say(`Descargando Bitcoin desde ${new Date(r[0].t).toLocaleDateString('es-ES',{month:'long',year:'numeric'})}…`,Math.min(60,n/82000*60));if(r.length<1000)break}
+    h=Z.reverse().flat().filter(x=>x.t+36e5<=Date.now());if(h.length<9000)throw 0;src=SRC[id].n;break}catch{h=null}
+  if(!h){if(wl)wl.release();b.disabled=false;o.innerHTML=`<p>${esc(NET)}</p>`;return}
+  try{const z=await bAll(h,S=>say(`Probando ${S.id+1} de 40: ${S.n}…`,60+S.id));BQ={...z,at:Date.now(),src};LS.set('b40',BQ)}catch(e){o.innerHTML='<p>No se ha podido completar la prueba. Vuelve a intentarlo.</p>'}
+  if(wl)wl.release();b.disabled=false;bShow()};
+const bTag=q=>q.ok===2?'Ventaja':q.ok===1?'Indicios':q.n<40?'Pocos datos':q.m>0?'Suerte posible':'Pierde',bCls=q=>q.ok===2?'APROBADA':q.ok===1?'ESPERAR':q.m<=0&&q.n>=40?'RECHAZADA':'';
+function bShow(){const o=$('b40out');if(!BQ){o.innerHTML='';return}const I=B40.map((s,i)=>i).sort((a,b)=>BQ.Q[b].ok-BQ.Q[a].ok||(BQ.Q[b].n>=40)-(BQ.Q[a].n>=40)||BQ.Q[b].t-BQ.Q[a].t),g=BQ.Q.filter(q=>q.ok===2).length,y=BQ.Q.filter(q=>q.ok===1).length,w=BQ.Q.filter(q=>q.n>=40&&q.m>0).length,c=BQ.Q[39],d=t=>new Date(t).toLocaleDateString('es-ES',{month:'short',year:'numeric'});
+  o.innerHTML=`<h3 style="margin-top:16px;font-size:20px">${g?`${g} ${g===1?'estrategia supera':'estrategias superan'} el examen`:y?`Ninguna demostrada, ${y} con indicios`:'Ninguna supera el examen'}</h3><p>${w} de 40 ganaron algo entre ${d(BQ.from)} y ${d(BQ.to)}. Entrar al azar dio ${n1(c.m*100,0)} céntimos por euro arriesgado.</p><button class="go" id="b40cp" style="width:100%">Copiar las 40 para Claude</button>
+  <div style="margin-top:12px">${I.map(i=>{const s=B40[i],q=BQ.Q[i];return `<details><summary><span style="flex:1">${s.n} <span class="dim">${s.tf}</span></span><b class="${cls(q.m)}">${q.m>0?'+':''}${n1(q.m*100,0)}</b><span class="tag ${bCls(q)}" style="font-size:13px">${bTag(q)}</span></summary><p class="dim">${s.g}. ${q.n} operaciones, ${n1(q.win*100,0)} % de aciertos, total ${n1(q.tot,0)}R, peor racha ${n1(-q.dd,0)}R. Por tercios del historial: ${q.T.map(v=>n1(v,2)+'R').join(', ')}. Frente a mantener Bitcoin: ${n1(q.x,2)}R. Probabilidad de verlo por suerte entre 40: ${q.n<40?'sin datos suficientes':n1(q.p*100,0)+' %'}.</p></details>`}).join('')}</div>
+  <p class="dim">El número es la media en céntimos por cada euro arriesgado, ya con comisiones. Para ser «Ventaja» debe ganar en los tres tramos del historial, aportar más que mantener Bitcoin y tener menos de un 5 % de probabilidad de ser suerte, contando que se prueban 40 a la vez. ${n1(BQ.bars,0)} velas de 1 h de ${esc(BQ.src)}.</p>`}
+$('b40out').onclick=e=>{if(e.target.id!=='b40cp')return;const f=t=>new Date(t).toLocaleDateString('es-ES');cp(e.target,`40 ESTRATEGIAS BTC · ${f(BQ.from)} a ${f(BQ.to)} · BTC de ${fmt(BQ.px[0])} a ${fmt(BQ.px[1])} · ${BQ.src} · límite t para suerte ${n1(BQ.lim,2)}\nnombre | ops | aciertos | media R | total R | t | p corregida | tercios | extra sobre BTC | racha | resultado\n`+B40.map((s,i)=>{const q=BQ.Q[i];return `${s.n} ${s.tf} | ${q.n} | ${n1(q.win*100,0)}% | ${n1(q.m,3)} | ${n1(q.tot,0)} | ${n1(q.t,2)} | ${n1(q.p,2)} | ${q.T.map(v=>n1(v,2)).join('/')} | ${n1(q.x,2)} | ${n1(-q.dd,0)} | ${bTag(q)}`}).join('\n'))};
+bShow();
 /* calibración con datos reales de todos los pares */
 $('cal').onclick=async()=>{const o=$('calout'),b=$('cal');b.disabled=true;const S=[],bad=[],L=[...new Set($('ppairs').value.split(',').map(s=>s.trim()).filter(Boolean))].slice(0,8);let wl=null;try{wl=await navigator.wakeLock.request('screen')}catch{}
   try{const J1=L.flatMap(s=>['15m','1h','4h'].map(k=>({s,k}))),B={};
