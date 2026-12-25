@@ -22,10 +22,8 @@ function prep(c){
   const n=c.length,x=c.map(q=>q.c),P={x};
   const tr=c.map((q,i)=>i?Math.max(q.h-q.l,Math.abs(q.h-x[i-1]),Math.abs(q.l-x[i-1])):q.h-q.l);
   P.A=smma(tr,14);P.s21=smma(x,21);P.s50=smma(x,50);P.s200=smma(x,200);P.e9=ema(x,9);P.e21=ema(x,21);P.e20=ema(x,20);P.e50=ema(x,50);P.vm=sma(c.map(q=>q.v),20);
-  let a=0,b=0,t=0,z=0;P.adx=Array(n).fill(0);
-  for(let i=1;i<n;i++){const u=c[i].h-c[i-1].h,d=c[i-1].l-c[i].l;a+=((u>d&&u>0?u:0)-a)/14;b+=((d>u&&d>0?d:0)-b)/14;t+=(tr[i]-t)/14;z+=((t?100*Math.abs(a-b)/((a+b)||1):0)-z)/14;P.adx[i]=z}
   const m=sma(x,20),m2=sma(x.map(v=>v*v),20);P.ma=m;P.sd=m.map((v,i)=>Math.sqrt(Math.max(0,m2[i]-v*v)));
-  Object.assign(P,pivots(c,4));const big=pivots(c,24);P.bH=big.H;P.bL=big.L;
+  Object.assign(P,pivots(c,4));
   return P;
 }
 /* Cada regla se escribe solo para largos. Los cortos son la misma regla sobre el precio invertido: simetría garantizada */
@@ -34,92 +32,59 @@ const lo=(c,a,b)=>{let m=Infinity;for(let q=Math.max(0,a);q<=b;q++)if(c[q].l<m)m
 const hi=(c,a,b)=>{let m=-Infinity;for(let q=Math.max(0,a);q<=b;q++)if(c[q].h>m)m=c[q].h;return m};
 const red=q=>q.c<q.o,grn=q=>q.c>q.o,body=q=>Math.abs(q.c-q.o),rng=q=>(q.h-q.l)||1e-12;
 
-/* tendencia del TFG: precio sobre la SMMA 200 y medias cortas a favor */
 const trend=(P,i)=>P.x[i]>P.s200[i]&&P.s21[i]>P.s50[i]&&P.s50[i]>P.s200[i];
 /* la vela o las anteriores se apoyan en la SMMA 21 o 50 y el cierre la respeta */
 const onAvg=(c,P,i,k)=>{const l=lo(c,i-k,i),t=.25*P.A[i];return (l<=P.s21[i]+t||l<=P.s50[i]+t)&&P.x[i]>P.s50[i]};
-/* objetivo del TFG: con ADX > 25, dos veces el riesgo; con poca fuerza, el máximo anterior */
-const tfgTp=(c,P,i,sl)=>{const r=P.x[i]-sl;return P.adx[i]>25?P.x[i]+2*r:Math.min(P.x[i]+2*r,hi(c,i-40,i-1))};
-/* las velas de giro exigen caída previa: el patrón marca el mínimo de 20 velas bajo la EMA 20 */
-const fell=(c,P,a,b)=>P.x[a]<P.e20[a]&&lo(c,a,b)<=lo(c,b-20,a-1);
-/* confirmación de Swissquote: la vela siguiente cierra por encima del cierre del patrón */
-const conf=(c,i)=>c[i].c>c[i-1].c&&grn(c[i]);
-const three=(c,P,i,a,why)=>{const sl=lo(c,a,i)-.1*P.A[i];return {sl,tp:P.x[i]+3*(P.x[i]-sl),why}};
-
-const STR={
- s3:{n:'Scalping 3 velas',g:'Scalping',tf:['5m','15m'],max:24,be:1,d:'A favor de la tendencia, tres velas en contra y una que las gira, apoyada en la SMMA 21 o 50',src:'TFG de Bribiesca',
-  f:(c,P,i)=>{if(!trend(P,i)||!grn(c[i])||!red(c[i-1])||!red(c[i-2])||!red(c[i-3])||c[i].c<=c[i-1].o||c[i].v<P.vm[i]||!onAvg(c,P,i,3))return null;const sl=lo(c,i-3,i)-.2*P.A[i];return {sl,tp:tfgTp(c,P,i,sl),why:'Tres velas seguidas en contra y una cuarta que las gira, apoyada en la media'}}},
- se:{n:'Scalping envolvente',g:'Scalping',tf:['5m','15m'],max:24,be:1,d:'A favor de la tendencia, una vela envolvente con volumen apoyada en la SMMA 21 o 50',src:'TFG de Bribiesca',
-  f:(c,P,i)=>{const a=c[i-1],b=c[i];if(!trend(P,i)||!red(a)||!grn(b)||b.c<=a.o||b.o>a.c+.05*P.A[i]||body(b)<1.2*body(a)||b.v<1.2*P.vm[i]||!onAvg(c,P,i,1))return null;const sl=lo(c,i-2,i)-.2*P.A[i];return {sl,tp:tfgTp(c,P,i,sl),why:'Vela envolvente con volumen apoyada en la media'}}},
- rt:{n:'Rotura y retroceso',g:'Scalping',tf:['5m','15m'],max:24,be:1,d:'Rompe una resistencia importante con volumen, vuelve a apoyarse en ella y rebota',src:'TFG de Bribiesca',
-  f:(c,P,i)=>{const r=P.bH[i][0];if(!r||!grn(c[i])||P.x[i]<=P.s200[i])return null;const v=r.p,A=P.A[i];let k=0;for(let q=i-1;q>i-30&&q>r.i;q--)if(P.x[q]>v&&P.x[q-1]<=v){k=q;break}if(!k||i-k<2||c[k].v<1.5*P.vm[k])return null;for(let q=k+1;q<i;q++)if(c[q].l<=v+.3*A||P.x[q]<v)return null;
-   if(c[i].l>v+.3*A||P.x[i]<=v)return null;const sl=Math.min(c[i].l,v)-.6*A;return {sl,tp:P.x[i]+2*(P.x[i]-sl),why:'Rompió una resistencia con volumen y rebota en ella'}}},
- en:{n:'Envolvente y penetrante',g:'Velas japonesas',tf:['1h','4h'],max:96,d:'Tras una caída, una vela alcista recupera más de la mitad de la anterior o la envuelve entera',src:'Swissquote, velas',
-  f:(c,P,i)=>{const a=c[i-2],b=c[i-1];if(!conf(c,i)||!red(a)||!grn(b)||body(a)<.4*P.A[i]||b.o>a.c+.05*P.A[i]||b.c<=(a.o+a.c)/2||!fell(c,P,i-2,i-1))return null;return three(c,P,i,i-2,b.c>=a.o?'Envolvente tras una caída, ya confirmada':'Línea penetrante tras una caída, ya confirmada')}},
- ma:{n:'Martillo',g:'Velas japonesas',tf:['1h','4h'],max:96,d:'Tras una caída, una vela de cuerpo pequeño y sombra de al menos el doble del cuerpo',src:'Swissquote, velas',
-  f:(c,P,i)=>{const b=c[i-1],u=b.h-Math.max(b.o,b.c),d=Math.min(b.o,b.c)-b.l,k=body(b);if(!conf(c,i)||rng(b)<.8*P.A[i]||!fell(c,P,i-1,i-1))return null;const m=d>=2*k&&u<=.15*rng(b),v=u>=2*k&&d<=.15*rng(b);if(!m&&!v)return null;return three(c,P,i,i-1,(m?'Martillo':'Martillo invertido')+' tras una caída, ya confirmado')}},
- es:{n:'Estrella',g:'Velas japonesas',tf:['1h','4h'],max:96,d:'Vela en contra, vela pequeña de duda y vela fuerte que recupera la mitad de la primera',src:'Swissquote, velas',
-  f:(c,P,i)=>{const a=c[i-3],s=c[i-2],b=c[i-1];if(!conf(c,i)||!red(a)||!grn(b)||body(a)<.5*P.A[i]||body(s)>.35*body(a)||b.c<=(a.o+a.c)/2||!fell(c,P,i-3,i-1))return null;return three(c,P,i,i-2,'Estrella de tres velas tras una caída, ya confirmada')}},
- hr:{n:'Harami',g:'Velas japonesas',tf:['1h','4h'],max:96,d:'Una vela pequeña o una cruz queda dentro del cuerpo de la vela anterior',src:'Swissquote, velas',
-  f:(c,P,i)=>{const a=c[i-2],b=c[i-1],t=Math.max(b.o,b.c),z=Math.min(b.o,b.c);if(!grn(c[i])||!red(a)||body(a)<.7*P.A[i]||body(b)>.5*body(a)||t>=a.o||z<a.c-.05*P.A[i]||c[i].c<=Math.max((a.o+a.c)/2,b.c)||!fell(c,P,i-2,i-1))return null;return three(c,P,i,i-2,(body(b)<.1*rng(b)?'Cruz de harami':'Harami')+' tras una caída, ya confirmado')}},
- dt:{n:'Doble suelo y doble techo',g:'Figuras',tf:['1h','4h'],max:96,d:'Dos extremos al mismo nivel y rotura de la línea intermedia',src:'Swissquote, patrones',
-  f:(c,P,i)=>{const [b,a]=P.L[i],A=P.A[i];if(!a||b.i-a.i<8||b.i-a.i>70||i-b.i>40||Math.abs(a.p-b.p)>.6*A)return null;const k=hi(c,a.i,b.i),h=k-Math.min(a.p,b.p);if(h<2*A||!(P.x[i]>k)||hiC(P,b.i,i-1)>k)return null;return {sl:k-h/2,tp:k+h,why:'Dos apoyos al mismo nivel y rotura de la línea intermedia'}}},
- hc:{n:'Cabeza y hombros',g:'Figuras',tf:['1h','4h'],max:96,d:'Tres extremos con el central más marcado y rotura de la línea de cuello',src:'Swissquote, patrones',
-  f:(c,P,i)=>{const [r,h,l]=P.L[i],A=P.A[i];if(!l||r.i-l.i<12||r.i-l.i>110||i-r.i>40||l.p-h.p<.6*A||r.p-h.p<.6*A||Math.abs(l.p-r.p)>1.2*A)return null;const k=Math.max(hi(c,l.i,h.i),hi(c,h.i,r.i));if(!(P.x[i]>k)||hiC(P,r.i,i-1)>k)return null;return {sl:Math.max(r.p-.2*A,k-(k-h.p)/2),tp:k+(k-h.p),why:'Cabeza y hombros con la línea de cuello rota'}}},
- tr:{n:'Triángulo y cuña',g:'Figuras',tf:['1h','4h'],max:96,d:'El precio se comprime entre dos líneas que convergen y rompe antes de la punta',src:'Swissquote, patrones',
-  f:(c,P,i)=>{const [b,a]=P.H[i],[d,e]=P.L[i],A=P.A[i];if(!a||!e||i-Math.min(a.i,e.i)>90||i-Math.max(b.i,d.i)>25||b.i-a.i<5||d.i-e.i<5)return null;const m=(b.p-a.p)/(b.i-a.i),w=(d.p-e.p)/(d.i-e.i),U=q=>b.p+m*(q-b.i),D=q=>d.p+w*(q-d.i),s=Math.min(a.i,e.i),h=U(s)-D(s);if(m>.02*A||w-m<.015*A||h<2.5*A||U(i)-D(i)<.15*h)return null;
-   if(!(P.x[i]>U(i))||P.x[i-1]>U(i-1))return null;for(let q=b.i+1;q<i;q++)if(P.x[q]>U(q)||P.x[q]<D(q))return null;return {sl:Math.max(D(i),P.x[i]-h/2)-.1*A,tp:P.x[i]+h,why:(w<-.02*A?'Cuña descendente':Math.abs(m)<=.02*A?'Triángulo ascendente':w>.02*A?'Triángulo simétrico':'Triángulo descendente')+' roto antes de la punta'}}},
- ba:{n:'Bandera y gallardete',g:'Figuras',tf:['1h','4h'],max:96,d:'Movimiento fuerte, pausa corta y rotura en la misma dirección',src:'Swissquote, patrones',
-  f:(c,P,i)=>{const A=P.A[i];let p=i-4;for(let q=i-20;q<=i-4;q++)if(c[q].h>=c[p].h)p=q;const z=lo(c,p-10,p),g=c[p].h-z,l=lo(c,p+1,i-1);if(g<4.5*A||c[p].h-l>.5*g||c[p].h-l<.5*A)return null;const k=hi(c,p+1,i-1),k2=hi(c,Math.max(p+1,i-5),i-1);if(!(P.x[i]>k2)||hiC(P,i-3,i-1)>k2||P.x[i]>k+1.5*A||P.x[i]<=P.s50[i])return null;const sl=lo(c,Math.max(p+1,i-6),i)-.2*A;return {sl,tp:P.x[i]+Math.min(g,4*(P.x[i]-sl)),why:'Pausa tras un movimiento fuerte y rotura a favor'}}},
- e9:{n:'Cruce EMA 9/21',g:'Indicadores',tf:['4h','1h','1d'],ch:1,mine:1,d:'La EMA 9 cruza la EMA 21. Sigue la tendencia con un stop que nunca retrocede',src:'Elegida por ti',
-  f:(c,P,i)=>P.e9[i]>P.e21[i]&&P.e9[i-1]<=P.e21[i-1]?{sl:P.x[i]-3*P.A[i],why:'La EMA 9 cruza la EMA 21'}:null},
- em:{n:'Cruce EMA 20/50',g:'Indicadores',tf:['4h','1d'],ch:1,d:'La EMA 20 cruza la EMA 50. Sigue la tendencia con un stop que nunca retrocede',src:'Swissquote, indicadores',
-  f:(c,P,i)=>P.e20[i]>P.e50[i]&&P.e20[i-1]<=P.e50[i-1]?{sl:P.x[i]-3*P.A[i],why:'La EMA 20 cruza la EMA 50'}:null},
- bo:{n:'Apretón de Bollinger',g:'Indicadores',tf:['1h','4h'],ch:1,d:'Tras una fase de poca volatilidad, el precio rompe las bandas. Sigue con stop dinámico',src:'Binance Academy y Swissquote',
-  f:(c,P,i)=>{if(!(P.x[i]>P.ma[i]+2*P.sd[i])||P.x[i-1]>P.ma[i-1]+2*P.sd[i-1]||c[i].v<P.vm[i])return null;let m=Infinity,r=Infinity;for(let q=i-120;q<i;q++){const w=P.sd[q];if(w<m)m=w;if(q>=i-6&&w<r)r=w}return r<=m*1.1?{sl:P.x[i]-3*P.A[i],why:'Rompe las bandas tras una fase de poca volatilidad'}:null}},
-};
 const hiC=(P,a,b)=>{let m=-Infinity;for(let q=a;q<=b;q++)if(P.x[q]>m)m=P.x[q];return m};
+/* figuras usadas por las señales; solo largos, los cortos salen del precio invertido */
+const FIG={
+ s3:(c,P,i)=>trend(P,i)&&grn(c[i])&&red(c[i-1])&&red(c[i-2])&&red(c[i-3])&&c[i].c>c[i-1].o&&c[i].v>=P.vm[i]&&onAvg(c,P,i,3),
+ dt:(c,P,i)=>{const [b,a]=P.L[i],A=P.A[i];if(!a||b.i-a.i<8||b.i-a.i>70||i-b.i>40||Math.abs(a.p-b.p)>.6*A)return null;const k=hi(c,a.i,b.i),h=k-Math.min(a.p,b.p);if(h<2*A||!(P.x[i]>k)||hiC(P,b.i,i-1)>k)return null;return {sl:k-h/2,tp:k+h,why:'Dos apoyos al mismo nivel y rotura de la línea intermedia'}},
+ tr:(c,P,i)=>{const [b,a]=P.H[i],[d,e]=P.L[i],A=P.A[i];if(!a||!e||i-Math.min(a.i,e.i)>90||i-Math.max(b.i,d.i)>25||b.i-a.i<5||d.i-e.i<5)return null;const m=(b.p-a.p)/(b.i-a.i),w=(d.p-e.p)/(d.i-e.i),U=q=>b.p+m*(q-b.i),D=q=>d.p+w*(q-d.i),s=Math.min(a.i,e.i),h=U(s)-D(s);if(m>.02*A||w-m<.015*A||h<2.5*A||U(i)-D(i)<.15*h)return null;
+   if(!(P.x[i]>U(i))||P.x[i-1]>U(i-1))return null;for(let q=b.i+1;q<i;q++)if(P.x[q]>U(q)||P.x[q]<D(q))return null;return {sl:Math.max(D(i),P.x[i]-h/2)-.1*A,tp:P.x[i]+h,why:(w<-.02*A?'Cuña descendente':Math.abs(m)<=.02*A?'Triángulo ascendente':w>.02*A?'Triángulo simétrico':'Triángulo descendente')+' roto antes de la punta'}},
+};
 
-/* ===== CATÁLOGO DE SEÑALES: devuelve 1 en la vela en que se dispara. Solo largos; los cortos salen del precio invertido ===== */
+/* ===== SEÑALES: 1 en la vela en que se disparan ===== */
 const rsiA=(x,n)=>{const r=Array(x.length).fill(50);let g=0,l=0;for(let i=1;i<x.length;i++){const d=x[i]-x[i-1];g+=(Math.max(d,0)-g)/n;l+=(Math.max(-d,0)-l)/n;r[i]=g+l?100*g/(g+l):50}return r};
 const maxA=(a,n)=>{const o=Array(a.length),q=[];let h=0;for(let i=0;i<a.length;i++){while(q.length>h&&a[q[q.length-1]]<=a[i])q.pop();if(q.length<h)h=q.length;q.push(i);while(q[h]<=i-n)h++;o[i]=a[q[h]]}return o},minA=(a,n)=>maxA(a.map(v=>-v),n).map(v=>-v);
 const cross=(a,b)=>i=>a[i]>b[i]&&a[i-1]<=b[i-1],zero=a=>i=>a[i]>0&&a[i-1]<=0,edgeOn=f=>i=>f(i)&&!f(i-1);
 const SIG={
- e9:['Cruce EMA 9/21',(c,P)=>cross(ema(P.x,9),ema(P.x,21))],e10:['Cruce EMA 10/30',(c,P)=>cross(ema(P.x,10),ema(P.x,30))],e20:['Cruce EMA 20/50',(c,P)=>cross(P.e20,P.e50)],e50:['Cruce EMA 50/200',(c,P)=>cross(P.e50,ema(P.x,200))],
- mc:['Cruce del MACD',(c,P)=>{const a=ema(P.x,12),b=ema(P.x,26),m=a.map((v,i)=>v-b[i]);return cross(m,ema(m,9))}],m0:['MACD cruza cero',(c,P)=>cross(ema(P.x,12),ema(P.x,26))],
- d20:['Rotura de 20 velas',(c,P)=>{const h=maxA(c.map(q=>q.h),20);return edgeOn(i=>P.x[i]>h[i-1])}],d55:['Rotura de 55 velas',(c,P)=>{const h=maxA(c.map(q=>q.h),55);return edgeOn(i=>P.x[i]>h[i-1])}],d100:['Rotura de 100 velas',(c,P)=>{const h=maxA(c.map(q=>q.h),100);return edgeOn(i=>P.x[i]>h[i-1])}],
- st:['Supertrend',(c,P)=>{let d=1,u=-Infinity,w=Infinity;const D=c.map((q,i)=>{const m=(q.h+q.l)/2,U=m-3*P.A[i],W=m+3*P.A[i],p=i?P.x[i-1]:P.x[0];u=p>u?Math.max(U,u):U;w=p<w?Math.min(W,w):W;if(d>0&&P.x[i]<u){d=-1;w=W}else if(d<0&&P.x[i]>w){d=1;u=U}return d});return zero(D)}],
- ps:['Parabolic SAR',(c,P)=>{const D=Array(c.length).fill(1);let d=1,s=c[0].l,e=c[0].h,a=.02;for(let i=1;i<c.length;i++){s+=a*(e-s);if(d>0){s=Math.min(s,c[i-1].l,c[Math.max(0,i-2)].l);if(c[i].l<s){d=-1;s=e;e=c[i].l;a=.02}else if(c[i].h>e){e=c[i].h;a=Math.min(.2,a+.02)}}else{s=Math.max(s,c[i-1].h,c[Math.max(0,i-2)].h);if(c[i].h>s){d=1;s=e;e=c[i].h;a=.02}else if(c[i].l<e){e=c[i].l;a=Math.min(.2,a+.02)}}D[i]=d}return zero(D)}],
- ic:['Nube de Ichimoku',(c,P)=>{const H=c.map(q=>q.h),L=c.map(q=>q.l),m=n=>{const a=maxA(H,n),b=minA(L,n);return a.map((v,i)=>(v+b[i])/2)},t=m(9),k=m(26),s=m(52);return edgeOn(i=>i>30&&P.x[i]>Math.max((t[i-26]+k[i-26])/2,s[i-26])&&t[i]>k[i])}],
- ha:['Heikin Ashi',(c,P)=>{let o=c[0].o;const D=c.map((q,i)=>{if(i){const p=c[i-1];o=(o+(p.o+p.h+p.l+p.c)/4)/2}return (q.o+q.h+q.l+q.c)/4-o});return zero(D)}],
- ke:['Canal de Keltner',(c,P)=>edgeOn(i=>P.x[i]>P.e20[i]+2*P.A[i])],bb:['Rotura de Bollinger',(c,P)=>edgeOn(i=>P.x[i]>P.ma[i]+2*P.sd[i])],sq:['Apretón de Bollinger',(c,P)=>i=>i>=130&&!!STR.bo.f(c,P,i)],
- r10:['Momento de 10 velas',(c,P)=>i=>i>11&&P.x[i]>P.x[i-10]&&P.x[i-1]<=P.x[i-11]],r30:['Momento de 30 velas',(c,P)=>i=>i>31&&P.x[i]>P.x[i-30]&&P.x[i-1]<=P.x[i-31]],r90:['Momento de 90 velas',(c,P)=>i=>i>91&&P.x[i]>P.x[i-90]&&P.x[i-1]<=P.x[i-91]],
- di:['Cruce DI del ADX',(c,P)=>{let a=0,b=0;const D=c.map((q,i)=>{if(!i)return 0;const u=q.h-c[i-1].h,d=c[i-1].l-q.l;a+=((u>d&&u>0?u:0)-a)/14;b+=((d>u&&d>0?d:0)-b)/14;return a-b});return zero(D)}],
- ob:['Rotura del OBV',(c,P)=>{let s=0;const o=c.map((q,i)=>s+=i?Math.sign(P.x[i]-P.x[i-1])*q.v:0),h=maxA(o,50);return edgeOn(i=>o[i]>h[i-1])}],
- dv:['Rotura con volumen doble',(c,P)=>{const h=maxA(c.map(q=>q.h),20);return i=>P.x[i]>h[i-1]&&c[i].v>2*P.vm[i]}],
- r2:['RSI 2 en retroceso',(c,P)=>{const r=rsiA(P.x,2);return edgeOn(i=>r[i]<10)}],r40:['RSI recupera 40',(c,P)=>{const r=rsiA(P.x,14);return i=>r[i]>=40&&r[i-1]<40}],rx:['RSI sale de 30',(c,P)=>{const r=rsiA(P.x,14);return i=>r[i]>=30&&r[i-1]<30}],
- br:['Rebote en Bollinger',(c,P)=>{const z=i=>(P.x[i]-P.ma[i])/(P.sd[i]||1);return i=>z(i)>-2&&z(i-1)<=-2}],
- sk:['Estocástico',(c,P)=>{const h=maxA(c.map(q=>q.h),14),l=minA(c.map(q=>q.l),14),k=i=>(P.x[i]-l[i])/((h[i]-l[i])||1);return i=>k(i)>=.2&&k(i-1)<.2}],
- cc:['CCI',(c,P)=>{const t=c.map(q=>(q.h+q.l+q.c)/3),m=sma(t,20),k=t.map((v,i)=>{if(i<20)return 0;let d=0;for(let q=i-19;q<=i;q++)d+=Math.abs(t[q]-m[i]);return (v-m[i])/(.015*d/20||1)});return i=>k[i]>=-100&&k[i-1]<-100}],
- en:['Envolvente',(c,P)=>i=>!!STR.en.f(c,P,i)],es:['Estrella',(c,P)=>i=>!!STR.es.f(c,P,i)],ma:['Martillo',(c,P)=>i=>!!STR.ma.f(c,P,i)],hr:['Harami',(c,P)=>i=>!!STR.hr.f(c,P,i)],s3:['Tres velas y giro',(c,P)=>i=>!!STR.s3.f(c,P,i)],
- dt:['Doble suelo',(c,P)=>i=>!!STR.dt.f(c,P,i)],hc:['Cabeza y hombros',(c,P)=>i=>!!STR.hc.f(c,P,i)],tr:['Triángulo y cuña',(c,P)=>i=>!!STR.tr.f(c,P,i)],ba:['Bandera',(c,P)=>i=>!!STR.ba.f(c,P,i)],rt:['Rotura y retroceso',(c,P)=>i=>!!STR.rt.f(c,P,i)],
- sw:['Barrida de liquidez',(c,P)=>{const l=minA(c.map(q=>q.l),20);return i=>c[i].l<l[i-1]&&P.x[i]>l[i-1]&&grn(c[i])}],
- ib:['Vela interior',(c,P)=>i=>c[i-1].h<c[i-2].h&&c[i-1].l>c[i-2].l&&P.x[i]>c[i-2].h],
- n7:['Rango mínimo de 7 velas',(c,P)=>i=>{const g=c[i-1].h-c[i-1].l;for(let q=i-7;q<i-1;q++)if(c[q].h-c[q].l<=g)return false;return P.x[i]>c[i-1].h}],
- fb:['Fibonacci 0,5-0,618',(c,P)=>{let done=-1;return i=>{const o=P.L[i][0],t=P.H[i][0];if(!o||!t||o.i>=t.i||t.i===done)return false;const g=t.p-o.p;if(g<3*P.A[i]||lo(c,t.i,i)<=o.p)return false;if(c[i].l<=t.p-.5*g&&P.x[i]>t.p-.618*g&&grn(c[i])){done=t.i;return true}return false}}],
+ e9:(c,P)=>cross(ema(P.x,9),ema(P.x,21)),
+ e20:(c,P)=>cross(P.e20,P.e50),
+ mc:(c,P)=>{const a=ema(P.x,12),b=ema(P.x,26),m=a.map((v,i)=>v-b[i]);return cross(m,ema(m,9))},
+ m0:(c,P)=>cross(ema(P.x,12),ema(P.x,26)),
+ st:(c,P)=>{let d=1,u=-Infinity,w=Infinity;const D=c.map((q,i)=>{const m=(q.h+q.l)/2,U=m-3*P.A[i],W=m+3*P.A[i],p=i?P.x[i-1]:P.x[0];u=p>u?Math.max(U,u):U;w=p<w?Math.min(W,w):W;if(d>0&&P.x[i]<u){d=-1;w=W}else if(d<0&&P.x[i]>w){d=1;u=U}return d});return zero(D)},
+ ic:(c,P)=>{const H=c.map(q=>q.h),L=c.map(q=>q.l),m=n=>{const a=maxA(H,n),b=minA(L,n);return a.map((v,i)=>(v+b[i])/2)},t=m(9),k=m(26),s=m(52);return edgeOn(i=>i>30&&P.x[i]>Math.max((t[i-26]+k[i-26])/2,s[i-26])&&t[i]>k[i])},
+ r30:(c,P)=>i=>i>31&&P.x[i]>P.x[i-30]&&P.x[i-1]<=P.x[i-31],
+ dv:(c,P)=>{const h=maxA(c.map(q=>q.h),20);return i=>P.x[i]>h[i-1]&&c[i].v>2*P.vm[i]},
+ r40:(c,P)=>{const r=rsiA(P.x,14);return i=>r[i]>=40&&r[i-1]<40},
+ tr:(c,P)=>i=>!!FIG.tr(c,P,i),dt:(c,P)=>i=>!!FIG.dt(c,P,i),s3:(c,P)=>i=>FIG.s3(c,P,i),
 };
-const FIL=[['',()=>true],['a favor de la tendencia',(c,P,i)=>P.x[i]>P.s200[i]],['con ADX sobre 25',(c,P,i)=>P.adx[i]>25],['con tendencia y volumen',(c,P,i)=>P.x[i]>P.s200[i]&&c[i].v>P.vm[i]]];
-const SAL=[['stop dinámico a 3 ATR',{ch:3}],['stop dinámico a 5 ATR',{ch:5}],['objetivo de 2 veces el riesgo',{tpR:2}],['objetivo de 3 veces el riesgo',{tpR:3}]];
-/* señales de toda la serie, calculadas una sola vez */
-const arr=(k,c,P)=>{const Z=P.Z||(P.Z={});if(!Z[k]){const f=SIG[k][1](c,P),a=Z[k]=new Uint8Array(c.length);for(let i=130;i<c.length;i++)a[i]=f(i)?1:0}return Z[k]};
-const make=(k,fi,sa,tf)=>{const e=SAL[sa][1];return {k,fi,sa,tf:[tf],ch:e.ch||0,max:e.ch?0:96,f:(c,P,i)=>{if(!arr(k,c,P)[i]||!FIL[fi][1](c,P,i))return null;const sl=P.x[i]-(e.ch||2)*P.A[i];return {sl,tp:e.ch?null:P.x[i]+e.tpR*(P.x[i]-sl),why:''}}}};
-/* control: entra al azar. Una regla que no lo supera no aporta nada */
-const AZAR={n:'Entrar al azar',tf:['1h','4h'],max:96,f:(c,P,i)=>(((i+(P.x[i]<0?7919:0))*2654435761>>>0)%997)<6?{sl:P.x[i]-2*P.A[i],tp:P.x[i]+4*P.A[i],why:''}:null};
+const FIL={'':()=>true,T:(c,P,i)=>P.x[i]>P.s200[i],V:(c,P,i)=>P.x[i]>P.s200[i]&&c[i].v>P.vm[i]};
+const arr=(k,c,P)=>{const Z=P.Z||(P.Z={});if(!Z[k]){const f=SIG[k](c,P),a=Z[k]=new Uint8Array(c.length);for(let i=130;i<c.length;i++)a[i]=f(i)?1:0}return Z[k]};
+/* tr = objetivo en veces el riesgo con stop a 2 ATR; ch = stop dinámico a esos ATR, sin objetivo.
+   ab = 28 monedas con las que se eligió; c = 16 monedas de examen: [media R, operaciones, aciertos, t] */
+const S1=(k,n,g,tf,fi,sal,why,ab,c)=>[k,{n,g,tf,fi,ch:sal.ch||0,max:sal.ch?0:96,R:sal.R||0,ab,c,f:(q,P,i)=>{if(!arr(k,q,P)[i]||!FIL[fi](q,P,i))return null;const sl=P.x[i]-(sal.ch||2)*P.A[i];return {sl,tp:sal.ch?null:P.x[i]+sal.R*(P.x[i]-sl),why}}}];
+const R2={R:2},R3={R:3},A3={ch:3},A5={ch:5};
+const STR=Object.fromEntries([
+ S1('e20','Cruce EMA 20/50','Las 10','1d','T',R2,'La EMA 20 cruza la EMA 50',[.292,467,.46,2.3],[.404,269,.49,2.8]),
+ S1('r30','Momento de 30 días','Las 10','1d','',R3,'El precio supera el de hace 30 días',[.211,1029,.36,2.3],[.285,558,.38,2.4]),
+ S1('tr','Triángulo y cuña','Las 10','1d','V',R2,'Triángulo o cuña con rotura al alza',[.299,222,.45,2.5],[.150,108,.40,.9]),
+ S1('m0','MACD cruza cero','Las 10','4h','V',R3,'El MACD cruza por encima de cero',[.147,3104,.32,2.3],[.132,1716,.32,2.1]),
+ S1('dv','Rotura con volumen doble','Las 10','4h','',R3,'Rompe el máximo de 20 velas con el doble de volumen',[.106,7317,.31,2.2],[.125,4084,.32,2.6]),
+ S1('st','Supertrend','Las 10','4h','V',R3,'El Supertrend gira al alza',[.175,3208,.33,2.6],[.087,1789,.31,1.3]),
+ S1('ic','Nube de Ichimoku','Las 10','4h','T',R3,'El precio sale por encima de la nube',[.114,6179,.32,2.3],[.087,3542,.31,1.7]),
+ S1('e9','Cruce EMA 9/21','Las 10','4h','V',R3,'La EMA 9 cruza por encima de la EMA 21',[.135,3584,.32,2.2],[.081,2054,.30,1.4]),
+ S1('mc','Cruce del MACD','Las 10','4h','V',R3,'El MACD cruza por encima de su señal',[.106,5558,.31,2.2],[.077,3061,.31,1.5]),
+ S1('r40','RSI recupera 40','Las 10','4h','V',A3,'El RSI sale de un retroceso',[.082,3858,.40,2.3],[.052,2177,.40,1.4]),
+ S1('s3','Tres velas y giro','Mis patrones','4h','',A5,'Tres velas en contra y una que las gira, apoyada en la media',[.109,1052,.42,2.0],[.070,628,.43,1.2]),
+ S1('dt','Doble suelo y doble techo','Mis patrones','4h','T',A5,'Dos apoyos al mismo nivel y rotura de la línea intermedia',[.094,1238,.40,2.2],[.050,720,.39,.9]),
+]);
 const WARM=260;
 
 /* prepara una serie una sola vez, para largos y cortos */
 /* los textos se escriben para largos; en cortos cada patrón lleva su nombre bajista */
-const ES={'Martillo invertido':'Hombre colgado','Martillo':'Estrella fugaz','Línea penetrante':'Cielo cubierto','caída':'subida','resistencia':'soporte','rebota en ella':'gira a la baja en él','apoyos':'techos','Cuña descendente':'Cuña ascendente','Triángulo ascendente':'Triángulo descendente','Triángulo descendente':'Triángulo ascendente','apoyada en la media':'frenada en la media','una resistencia':'un soporte'};
+const ES={'por encima':'por debajo','supera':'pierde','al alza':'a la baja','máximo':'mínimo','cruza la EMA 50':'cruza a la baja la EMA 50','apoyos':'techos','apoyada en':'frenada en'};
 const ER=new RegExp(Object.keys(ES).sort((a,b)=>b.length-a.length).join('|'),'g'),mirror=t=>t.replace(ER,k=>ES[k]);
 const both=c=>{const f=flipC(c);return {c,P:prep(c),f,Q:prep(f)}};
 /* señal en la vela i, o null. Filtro nuevo: descarta entradas en que los costes se comen más de un cuarto del riesgo o el premio no compensa */
@@ -127,7 +92,7 @@ function signal(S,B,i){
   if(i<WARM)return null;
   for(const D of [1,-1]){const c=D>0?B.c:B.f,P=D>0?B.P:B.Q,r=S.f(c,P,i);if(!r)continue;
     const x=P.x[i],px=Math.abs(x),sl=Math.min(r.sl,x-.8*P.A[i]),risk=(x-sl)/px;if(!(risk>0)||COST>risk*.25)continue;
-    if(!S.ch&&(r.tp-x)/px-COST<1.2*(risk+COST))continue;
+    
     return {dir:D,sl:Math.abs(sl),tp:S.ch?null:Math.abs(r.tp),a:P.A[i],why:D>0?r.why:mirror(r.why)}}
   return null;
 }
@@ -171,37 +136,18 @@ function stateNow(S,B,tf){
 }
 const agg=(h,ms)=>{const r=[];let k=null;for(const x of h){const t=Math.floor(x.t/ms)*ms;if(!k||k.t!==t){k={...x,t};r.push(k)}else{k.h=Math.max(k.h,x.h);k.l=Math.min(k.l,x.l);k.c=x.c;k.v+=x.v}}return r};
 const mean=a=>a.length?sum(a.map(x=>x.r))/a.length:0;
-/* la t se calcula por semanas: las criptos se mueven juntas y sus operaciones no son independientes */
-function tWeek(a){const g={};for(const x of a){const k=Math.floor(x.t/6048e5);g[k]=(g[k]||0)+x.r}const w=Object.values(g);if(w.length<5)return 0;const m=sum(w)/w.length,s=Math.sqrt(sum(w.map(v=>(v-m)**2))/(w.length-1))||1;return m/s*Math.sqrt(w.length)}
-/* examen: la temporalidad se elige con el primer 60 % del historial y se juzga solo con el 40 % final, que no ha visto */
-function exam(R){ /* R[tf] = {ops,t0,t1} */
-  const T={};for(const tf in R){const {ops,t0,t1}=R[tf],k=t0+(t1-t0)*.6,A=ops.filter(x=>x.ct<k),Z=ops.filter(x=>x.t>=k);T[tf]={n:ops.length,na:A.length,nz:Z.length,a:mean(A),z:mean(Z),t:tWeek(Z),win:Z.length?Z.filter(x=>x.r>0).length/Z.length:0,L:mean(Z.filter(x=>x.dir>0)),C:mean(Z.filter(x=>x.dir<0)),t0,t1}}
-  const K=Object.keys(T),ok=K.filter(k=>T[k].na>=30),tf=(ok.length?ok:K).sort((a,b)=>T[b].a-T[a].a)[0],q=T[tf];
-  return {tf,T,v:q.nz<30?-1:q.z<=0?0:q.a>0&&q.t>=2.4?2:1};
-}
-const TODO=[];for(const tf of ['4h','1d'])for(const k in SIG)for(let f=0;f<4;f++)for(let s=0;s<4;s++)TODO.push({id:[k,f,s,tf].join('.'),...make(k,f,s,tf)});
-/* 96 estrategias de control que entran al azar, con las mismas salidas */
-for(const tf of ['4h','1d'])for(let z=0;z<12;z++)for(let s=0;s<4;s++){const e=SAL[s][1],key='z'+z;SIG[key]=['Azar',(c,P)=>i=>(Math.imul(Math.floor(c[i].t/144e5)+z*7919+(P.x[i]<0?104729:0)+Math.floor(Math.abs(P.x[300]||1)*1e4)%9973,2654435761)>>>8)%1000<20];TODO.push({id:[key,0,s,tf].join('.'),azar:1,...make(key,0,s,tf)})}
-const W0=Math.floor(Date.UTC(2020,0,1)/6048e5),WN=370;
-const newAcc=()=>TODO.map(()=>({w:{},n:{},s:{},g:{}}));
-/* solo recorre las velas con señal: mismo resultado que backtest, mucho más rápido */
-function fast(S,B,tf){const c=B.c,ms=TFMS[tf],out=[],a=arr(S.k,B.c,B.P),b=arr(S.k,B.f,B.Q);
-  for(let i=WARM;i<c.length-1;i++){if(!a[i]&&!b[i])continue;const g=signal(S,B,i);if(!g)continue;const o=openSim(g,c[i].t+ms,c[i+1].o,tf,S);if(!o)continue;let j=i+1;while(j<c.length&&!o.ct){stepSim(o,[c[j]],ms);j++}if(!o.ct)break;out.push({t:o.et,ct:o.ct,dir:o.dir,r:o.ret/o.rp});i=j-2>i?j-2:i}return out}
-function add(acc,k,ops,grp,cut){const A=acc[k];for(const x of ops){if(x.t<cut&&x.ct>=cut)continue;const p=grp+(x.ct<cut?'1':'2'),w=(A.w[p]||(A.w[p]=new Float64Array(WN)));w[clamp(Math.floor(x.t/6048e5)-W0,0,WN-1)]+=x.r;A.n[p]=(A.n[p]||0)+1;A.s[p]=(A.s[p]||0)+x.r;A.g[p]=(A.g[p]||0)+(x.r>0?1:0)}}
-/* resumen de varios grupos juntos: n, media, t semanal, aciertos */
-function res(A,ps){const w=new Float64Array(WN);let n=0,s=0,g=0;for(const p of ps){if(!A.w[p])continue;for(let i=0;i<WN;i++)w[i]+=A.w[p][i];n+=A.n[p];s+=A.s[p];g+=A.g[p]}let a=0;while(a<WN&&!w[a])a++;let b=WN-1;while(b>a&&!w[b])b--;const v=[...w.slice(a,b+1)],m=sum(v)/(v.length||1),sd=Math.sqrt(sum(v.map(x=>(x-m)**2))/Math.max(1,v.length-1))||1;return {n,m:n?s/n:0,tot:s,t:m/sd*Math.sqrt(v.length),g:n?g/n:0,w}}
-/* elige con A y B; C no interviene */
-function choose(acc,azar){const L=TODO.map((S,k)=>({S,k})).filter(x=>!!x.S.azar===azar).map(x=>{const A=acc[x.k];return {...x,a1:res(A,['A1']),b1:res(A,['B1']),a2:res(A,['A2']),b2:res(A,['B2']),all:res(A,['A1','A2','B1','B2'])}}),ok=L.filter(x=>x.all.n>=100&&[x.a1,x.b1,x.a2,x.b2].every(q=>q.n>=15&&q.m>0)).sort((p,q)=>q.all.t-p.all.t),seen=new Set(),top=[];for(const x of ok){if(seen.has(x.S.k))continue;seen.add(x.S.k);top.push(x)}return {L,ok,top}}
 
-const CO={A:'BTC ETH XRP SOL BNB DOGE ADA LINK LTC AVAX DOT TRX XLM BCH',B:'NEAR UNI ATOM FIL ETC AAVE ALGO VET HBAR ICP XTZ SAND GRT THETA',C:'DASH ZEC NEO IOTA CRV COMP SUSHI EGLD CHZ RUNE INJ QTUM ZIL SNX YFI MANA'};
+const CO={A:'BTC ETH XRP SOL BNB DOGE ADA LINK LTC AVAX DOT TRX XLM BCH',C:'DASH ZEC NEO IOTA CRV COMP SUSHI EGLD CHZ RUNE INJ QTUM ZIL SNX YFI MANA'};
 const Q=async(s,e)=>{for(let k=0;;k++)try{const r=await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${s}USDT&interval=4h&limit=1000&endTime=${e}`);if(!r.ok)throw Error(r.status);return (await r.json()).map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}))}catch(x){if(k>3)throw x;await new Promise(z=>setTimeout(z,2000*(k+1)))}};
-const E=document.getElementById('e'),O=document.getElementById('o'),f=(x,d=3)=>(+x).toFixed(d);
-document.getElementById('b').onclick=async()=>{const acc=newAcc(),end=Math.floor(Date.now()/144e5)*144e5-1,cut=Date.UTC(2024,2,1),info=[];
- for(const g in CO)for(const s of CO[g].split(' ')){E.textContent='Trabajando '+g+' '+s;try{const P=[];for(let i=0;i<15;i++)P.push(end-i*144e8);const R=(await Promise.all(P.map(e=>Q(s,e)))).reverse().flat(),mp=new Map(R.map(x=>[x.t,x])),h=[...mp.values()].filter(x=>x.t+144e5<=Date.now()).sort((a,b)=>a.t-b.t);if(h.length<3000)throw Error('corto');
-  const D={'4h':both(h),'1d':both(agg(h,864e5).slice(0,-1))};info.push(g+s+':'+new Date(h[0].t).toISOString().slice(0,7)+(h[h.length-1].t<Date.now()-864e6?' FIN '+new Date(h[h.length-1].t).toISOString().slice(0,10):''));TODO.forEach((S,k)=>add(acc,k,fast(S,D[S.tf[0]],S.tf[0]),g,cut));await new Promise(z=>setTimeout(z))}catch(x){info.push(g+s+' ERROR '+x.message)}}
- const z=choose(acc,false),y=choose(acc,true),q=(k,p)=>{const r=res(acc[k],p);return `${f(r.m)}(n${r.n},t${f(r.t,1)},g${f(r.g,2)})`},ln=k=>`${TODO[k].id} | AB ${q(k,['A1','A2','B1','B2'])} | A1 ${q(k,['A1'])} A2 ${q(k,['A2'])} B1 ${q(k,['B1'])} B2 ${q(k,['B2'])} | C ${q(k,['C1','C2'])} C1 ${q(k,['C1'])} C2 ${q(k,['C2'])}`;
- const V=z.L.filter(x=>x.all.n>=100),por=(L)=>{const a=L.map(x=>res(acc[x.k],['C1','C2']).m);return `C media ${f(sum(a)/a.length)} positivas ${a.filter(v=>v>0).length}/${a.length}`};
- const port=(L,p)=>{const w=new Float64Array(WN);let n=0,s=0;for(const x of L){const r=res(acc[x.k],p);for(let i=0;i<WN;i++)w[i]+=r.w[i];n+=r.n;s+=r.tot}let a=0;while(!w[a])a++;let b=WN-1;while(!w[b])b--;const v=[...w.slice(a,b+1)],m=sum(v)/v.length,sd=Math.sqrt(sum(v.map(x=>(x-m)**2))/(v.length-1));let e=0,pk=0,dd=0;for(const x of v){e+=x;pk=Math.max(pk,e);dd=Math.max(dd,pk-e)}return `n${n} media ${f(s/n)} total ${f(s,0)} t ${f(m/sd*Math.sqrt(v.length),2)} caida ${f(dd,0)}`};
- const T=z.top.slice(0,10),out=[info.join(' '),`evaluadas ${V.length} positivas AB ${V.filter(x=>x.all.m>0).length} pasan ${z.ok.length} senales ${z.top.length}`,`todas: ${por(V)}`,`las que pasan: ${por(z.ok)}`,`azar: ${y.L.length} pasan ${y.ok.length} mejor t ${f(Math.max(...y.L.map(x=>x.all.t)),2)} media ${f(sum(y.L.map(x=>x.all.m))/y.L.length)} ${por(y.L)}`,`cartera10 AB ${port(T,['A1','A2','B1','B2'])} || C ${port(T,['C1','C2'])} || C2 ${port(T,['C2'])}`,'--- mejores por senal',...z.top.slice(0,24).map(x=>ln(x.k)),'--- mi eleccion',...['d55.1.1.1d','r90.0.1.1d','sq.1.1.4h'].map(i=>ln(TODO.findIndex(x=>x.id===i))),'--- media AB por familia de salida y tf',...['4h','1d'].flatMap(t=>[0,1,2,3].map(s=>{const L=V.filter(x=>x.S.tf[0]===t&&x.S.sa===s);return `${t} salida${s} AB ${f(sum(L.map(x=>x.all.m))/L.length)} ${por(L)}`})),...[0,1,2,3].map(s=>{const L=V.filter(x=>x.S.fi===s);return `filtro${s} AB ${f(sum(L.map(x=>x.all.m))/L.length)} ${por(L)}`})];
- O.innerHTML=out.map(t=>'<p>'+t.replace(/</g,'&lt;')+'</p>').join('');E.textContent='Terminado'};
+const E=document.getElementById('e'),O=document.getElementById('o'),f=(x,d=0)=>(+x).toFixed(d);
+function ops(k,s,B){const S=STR[k],c=B.c,tf=S.tf,ms=TFMS[tf],out=[],a=arr(k,B.c,B.P),b=arr(k,B.f,B.Q);for(let i=WARM;i<c.length-1;i++){if(!a[i]&&!b[i])continue;const g=signal(S,B,i);if(!g)continue;const o=openSim(g,c[i].t+ms,c[i+1].o,tf,S);if(!o)continue;let j=i+1;while(j<c.length&&!o.ct){stepSim(o,[c[j]],ms);j++}if(!o.ct)break;out.push({k,s,et:o.et,ct:o.ct,ret:o.ret,rp:o.rp,dir:o.dir});i=j-2>i?j-2:i}return out}
+function cuenta(T,o){let eq=o.acc,open=[],pk=eq,dd=0,n=0,sk=0,min=eq,y={};const close=t=>{open.sort((a,b)=>a.ct-b.ct);while(open.length&&open[0].ct<=t){const q=open.shift();eq+=q.p;const Y=new Date(q.ct).getUTCFullYear();y[Y]=(y[Y]||0)+q.p;pk=Math.max(pk,eq);dd=Math.max(dd,pk-eq);min=Math.min(min,eq)}};
+ for(const q of T){close(q.et);const busy=open.reduce((a,z)=>a+z.m,0);if(busy+o.m>Math.min(o.acc,eq)||o.dirMax&&open.filter(z=>z.dir===q.dir).length>=o.dirMax||o.uno&&open.some(z=>z.s===q.s)){sk++;continue}const lv=leverage(q.rp,o.m,o);open.push({...q,m:o.m,p:Math.max(-o.m,q.ret*o.m*lv)});n++}close(Infinity);return `final ${f(eq)} min ${f(min)} caida ${f(dd)} ops ${n} saltadas ${sk} | `+Object.entries(y).map(([a,v])=>a+':'+f(v)).join(' ')}
+document.getElementById('b').onclick=async()=>{const end=Math.floor(Date.now()/144e5)*144e5-1,out=[];
+ for(const g in CO){const T=[];for(const s of CO[g].split(' ')){E.textContent='Trabajando '+g+' '+s;const P=[];for(let i=0;i<15;i++)P.push(end-i*144e8);const R=(await Promise.all(P.map(e=>Q(s,e)))).reverse().flat(),h=[...new Map(R.map(x=>[x.t,x])).values()].filter(x=>x.t+144e5<=Date.now()).sort((a,b)=>a.t-b.t),D={'4h':both(h),'1d':both(agg(h,864e5).slice(0,-1))};for(const k in STR)T.push(...ops(k,s,D[STR[k].tf]));await new Promise(z=>setTimeout(z))}
+  T.sort((a,b)=>a.et-b.et);const B={acc:2000,m:100,lev:10,cap:3};const G=[['actual 10x 3%',B],['3x',{...B,lev:3}],['3x max6 por lado',{...B,lev:3,dirMax:6}],['1x',{...B,lev:1}],['10x cap1%',{...B,cap:1}],['3x uno por moneda',{...B,lev:3,uno:1}]];
+  for(const [n,o] of G){out.push(g+' todas · '+n+' · '+cuenta(T,o))}
+  for(const n of [0,1])out.push(g+' solo diarias · '+G[n][0]+' · '+cuenta(T.filter(q=>STR[q.k].tf==='1d'),G[n][1]));
+  for(const k in STR)out.push(g+' '+k+' 3x · '+cuenta(T.filter(q=>q.k===k),G[1][1]))}
+ O.innerHTML=out.map(t=>'<p>'+t+'</p>').join('');E.textContent='Terminado'};
 }</script></body></html>
