@@ -51,7 +51,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:ta
  <div id="pbody" hidden><p id="pst" class="dim" role="status"></p><div id="pres"></div>
   <div class="row wrap" style="margin-top:18px"><button id="pcopy">Copiar resultados</button><button id="ppause">Pausar</button><button id="preset">Empezar de cero</button></div></div>
 </section>
-<section id="v-es" hidden><h2>Estrategias</h2><p>Salen de tus cuatro PDF. El examen las prueba con años de precios reales y dice cuáles ganan después de comisiones.</p>
+<section id="v-es" hidden><h2>Estrategias</h2><p>Salen de tus cuatro PDF, más el Cruce EMA 9/21 que elegiste. El examen las prueba con años de precios reales y dice cuáles ganan después de comisiones.</p>
  <div id="exs"></div><button class="go" id="exgo" style="margin-top:10px">Repetir el examen ahora</button><p class="dim">Tarda de uno a varios minutos y descarga muchos datos. Mejor con wifi y la pantalla encendida.</p><div id="exp"></div><div id="stl"></div></section>
 <section id="v-aj" hidden><h2>Ajustes</h2>
  <label>Tus monedas, separadas por comas (hasta 16)<input id="pairs" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
@@ -85,7 +85,7 @@ function pivots(c,k){
 function prep(c){
   const n=c.length,x=c.map(q=>q.c),P={x};
   const tr=c.map((q,i)=>i?Math.max(q.h-q.l,Math.abs(q.h-x[i-1]),Math.abs(q.l-x[i-1])):q.h-q.l);
-  P.A=smma(tr,14);P.s21=smma(x,21);P.s50=smma(x,50);P.s200=smma(x,200);P.e20=ema(x,20);P.e50=ema(x,50);P.vm=sma(c.map(q=>q.v),20);
+  P.A=smma(tr,14);P.s21=smma(x,21);P.s50=smma(x,50);P.s200=smma(x,200);P.e9=ema(x,9);P.e21=ema(x,21);P.e20=ema(x,20);P.e50=ema(x,50);P.vm=sma(c.map(q=>q.v),20);
   let a=0,b=0,t=0,z=0;P.adx=Array(n).fill(0);
   for(let i=1;i<n;i++){const u=c[i].h-c[i-1].h,d=c[i-1].l-c[i].l;a+=((u>d&&u>0?u:0)-a)/14;b+=((d>u&&d>0?d:0)-b)/14;t+=(tr[i]-t)/14;z+=((t?100*Math.abs(a-b)/((a+b)||1):0)-z)/14;P.adx[i]=z}
   const m=sma(x,20),m2=sma(x.map(v=>v*v),20);P.ma=m;P.sd=m.map((v,i)=>Math.sqrt(Math.max(0,m2[i]-v*v)));
@@ -135,6 +135,8 @@ const STR={
    if(!(P.x[i]>U(i))||P.x[i-1]>U(i-1))return null;for(let q=b.i+1;q<i;q++)if(P.x[q]>U(q)||P.x[q]<D(q))return null;return {sl:Math.max(D(i),P.x[i]-h/2)-.1*A,tp:P.x[i]+h,why:(w<-.02*A?'Cuña descendente':Math.abs(m)<=.02*A?'Triángulo ascendente':w>.02*A?'Triángulo simétrico':'Triángulo descendente')+' roto antes de la punta'}}},
  ba:{n:'Bandera y gallardete',g:'Figuras',tf:['1h','4h'],max:96,d:'Movimiento fuerte, pausa corta y rotura en la misma dirección',src:'Swissquote, patrones',
   f:(c,P,i)=>{const A=P.A[i];let p=i-4;for(let q=i-20;q<=i-4;q++)if(c[q].h>=c[p].h)p=q;const z=lo(c,p-10,p),g=c[p].h-z,l=lo(c,p+1,i-1);if(g<4.5*A||c[p].h-l>.5*g||c[p].h-l<.5*A)return null;const k=hi(c,p+1,i-1),k2=hi(c,Math.max(p+1,i-5),i-1);if(!(P.x[i]>k2)||hiC(P,i-3,i-1)>k2||P.x[i]>k+1.5*A||P.x[i]<=P.s50[i])return null;const sl=lo(c,Math.max(p+1,i-6),i)-.2*A;return {sl,tp:P.x[i]+Math.min(g,4*(P.x[i]-sl)),why:'Pausa tras un movimiento fuerte y rotura a favor'}}},
+ e9:{n:'Cruce EMA 9/21',g:'Indicadores',tf:['4h','1h','1d'],ch:1,mine:1,d:'La EMA 9 cruza la EMA 21. Sigue la tendencia con un stop que nunca retrocede',src:'Elegida por ti',
+  f:(c,P,i)=>P.e9[i]>P.e21[i]&&P.e9[i-1]<=P.e21[i-1]?{sl:P.x[i]-3*P.A[i],why:'La EMA 9 cruza la EMA 21'}:null},
  em:{n:'Cruce EMA 20/50',g:'Indicadores',tf:['4h','1d'],ch:1,d:'La EMA 20 cruza la EMA 50. Sigue la tendencia con un stop que nunca retrocede',src:'Swissquote, indicadores',
   f:(c,P,i)=>P.e20[i]>P.e50[i]&&P.e20[i-1]<=P.e50[i-1]?{sl:P.x[i]-3*P.A[i],why:'La EMA 20 cruza la EMA 50'}:null},
  bo:{n:'Apretón de Bollinger',g:'Indicadores',tf:['1h','4h'],ch:1,d:'Tras una fase de poca volatilidad, el precio rompe las bandas. Sigue con stop dinámico',src:'Binance Academy y Swissquote',
@@ -248,8 +250,8 @@ const nm=d=>d>0?'Largo':'Corto',TFN={'5m':'velas de 5 min','15m':'velas de 15 mi
 let EX=LS.get('exam',null);if(!EX||EX0&&EX.at<EX0.at)EX=EX0;
 let ON=LS.get('on',{});
 const verd=k=>EX&&EX.S[k]?EX.S[k].v:-1,tfOf=k=>EX&&EX.S[k]?EX.S[k].tf:STR[k].tf[0];
-/* por defecto entran las que no pierden en el examen; lo que tú elijas manda */
-const isOn=k=>ON[k]!=null?ON[k]:verd(k)!==0,using=()=>Object.keys(STR).filter(isOn);
+/* por defecto entran las que no pierden en el examen y las que has pedido tú; lo que tú elijas manda */
+const isOn=k=>ON[k]!=null?ON[k]:!!STR[k].mine||verd(k)!==0,using=()=>Object.keys(STR).filter(isOn);
 const VN={2:['Ventaja','g'],1:['Dudosa','w'],0:['Pierde','r'],'-1':['Pocos datos','']};
 
 /* ===== NAVEGACIÓN ===== */
